@@ -19,7 +19,7 @@ class HarnessPlannerTests(unittest.TestCase):
     def test_memory_routing_is_proportional_to_task_level(self):
         base = MemoryPolicy(top_k=3, max_context_characters=12_000)
         l0 = self.planner.route_memory(Classification("L0", "daily", "lookup"), base)
-        l1 = self.planner.route_memory(Classification("L1", "daily", "small"), base)
+        l1 = self.planner.route_memory(Classification("L1", "delivery", "small"), base)
         l3 = self.planner.route_memory(Classification("L3", "discovery", "critical"), base)
         self.assertFalse(l0.enabled)
         self.assertEqual(l1.top_k, 1)
@@ -72,6 +72,16 @@ class HarnessPlannerTests(unittest.TestCase):
         graph = load_graph(GRAPH_DIR / "postmortem-graph.json")
         classification = self.planner.classify("Review logs", graph)
         self.assertEqual(classification.level, "L3")
+
+
+    def test_small_delivery_keeps_staged_planning_and_checks(self):
+        config = self.planner.compose(graph=self.graph, node=self.node,
+                                      objective="Fix README typo", skills=())
+        self.assertEqual(config.task_level, "L1")
+        self.assertEqual(config.flow, "delivery")
+        self.assertEqual(config.planning_strategy, "staged")
+        self.assertIn("artifact-gates", config.evaluation_checks)
+        self.assertIn("evidence", config.evaluation_checks)
 
 
 if __name__ == "__main__":
