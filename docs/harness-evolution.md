@@ -143,3 +143,40 @@ Inputs are operator-declared; fingerprints bind judgments to answer text, not
 to an authenticated provider or judge. This benchmark does not authorize
 promotion; it supplements the existing trajectory comparator and evolution gate.
 No agent output or measured improvement is bundled as a live result.
+
+
+### Running a prompt-level experiment
+
+Use a locally authenticated Codex or Claude CLI, with a model available to that
+CLI. The runner creates a fresh temporary work directory for each case. It
+uses Codex read-only mode or disables Claude tools, and gives the candidate
+the installed flow skill. This is a prompt-level ablation, not a full
+multi-agent workflow benchmark. Global provider configuration, network,
+credentials and model/version availability remain operator responsibilities.
+
+```bash
+specjam benchmark experiment run --provider codex --model YOUR_MODEL \
+  --arm baseline --run-id study-01-baseline --state-dir .specjam/runs/experiment-logs \
+  > baseline-capture.json
+specjam benchmark experiment run --provider codex --model YOUR_MODEL \
+  --arm candidate --run-id study-01-candidate --state-dir .specjam/runs/experiment-logs \
+  > candidate-capture.json
+```
+
+Give an independent reviewer the case prompt, rubric and anonymized answer.
+Collect judgments keyed by case ID, using the existing judgment schema and
+captured answer hash. Then:
+
+```bash
+specjam benchmark experiment judge baseline-capture.json baseline-judgments.json > baseline.json
+specjam benchmark experiment judge candidate-capture.json candidate-judgments.json > candidate.json
+specjam benchmark experiment gate baseline.json candidate.json
+```
+
+Gate exit 3 denotes no positive mean improvement, any case regression or an
+unacceptable candidate case. Exit 2 denotes invalid input. No automatic
+promotion occurs, including on simulated runs. The runner captures normalized
+adapter outcomes and request/prompt hashes, not provider-authenticated proof.
+Usage values of zero may mean unavailable. Raw adapter logs are local and may
+contain sensitive content; review before sharing. Remote Devin and full
+workflow comparisons are not covered by this experiment runner.
