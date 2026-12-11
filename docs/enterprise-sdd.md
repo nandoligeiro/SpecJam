@@ -197,3 +197,22 @@ provide feature_dir and design_required when planning an increment; repository_r
 is configured on SessionManager. Undeclared requests and adapters invoked outside
 managed boundaries are not covered. Remote BUILD remains blocked pending binding.
 No new mandatory human-authored artifacts are introduced.
+
+## Adaptive evidence and signed specification provenance
+
+For newly registered baselines, record the initial local Git HEAD. At validation,
+compare the actual tracked and non-ignored untracked changes against that origin.
+Only narrowly recognized documentation changes, fully linked in BUILD, may use
+nonempty UTF-8 documentation evidence instead of JUnit. Unknown, mixed, and code
+scope defaults to test evidence. Existing baselines without an origin also default
+to test evidence. Known managed feature artifact paths are excluded from scope.
+This is a conservative path heuristic, not semantic risk classification; ignored
+files, Git trust and repository-specific executable documentation need additional
+controls. Infrastructure/configuration still uses JUnit as the supported format.
+
+Use `specjam verify-approval --feature-dir <feature> --commit <sha> --signer <fingerprint>`
+to verify a signed Git commit containing the current canonical specification.
+The operator must obtain the trusted GPG fingerprint and Git verification setup
+independently. This is standalone provenance verification, not a mandatory approval
+gate, identity registry or protection from a compromised local Git configuration.
+No new mandatory human-authored feature artifacts or product profiles are added.
