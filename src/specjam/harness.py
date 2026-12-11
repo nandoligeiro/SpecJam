@@ -267,6 +267,12 @@ class HarnessPlanner:
         has_memory: bool,
     ) -> tuple[str, ...]:
         checks = {"artifact-gates", "constraint-adherence", "evidence"}
+        if graph.id == "discovery":
+            checks.update({
+                "understand": ("problem-framing", "observable-outcome"),
+                "investigate": ("evidence-provenance", "competing-hypotheses", "uncertainty"),
+                "decide": ("alternative-comparison", "decision-rationale", "residual-risk"),
+            }.get(node.id, ()))
         normalized = objective.lower()
         if node.id in {"build", "validate"}:
             checks.add("tests")

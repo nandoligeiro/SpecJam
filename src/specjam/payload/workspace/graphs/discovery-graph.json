@@ -20,7 +20,10 @@
         }
       ],
       "next": "investigate",
-      "implementation_blocked": true
+      "implementation_blocked": true,
+      "skills": [
+        "workspace/specjam-flow@upstream-v1"
+      ]
     },
     "investigate": {
       "agent": "investigation-agent",
@@ -36,7 +39,10 @@
         }
       ],
       "next": "decide",
-      "implementation_blocked": true
+      "implementation_blocked": true,
+      "skills": [
+        "workspace/specjam-flow@upstream-v1"
+      ]
     },
     "decide": {
       "agent": "decision-agent",
@@ -59,7 +65,22 @@
           "when": "deliver"
         }
       ],
-      "implementation_blocked": true
+      "implementation_blocked": true,
+      "skills": [
+        "workspace/specjam-flow@upstream-v1"
+      ],
+      "subagents": [
+        {
+          "role": "domain",
+          "agent": "specjam-domain-reviewer",
+          "read_only": true
+        },
+        {
+          "role": "architecture",
+          "agent": "specjam-architecture-reviewer",
+          "read_only": true
+        }
+      ]
     },
     "stopped": {
       "agent": "none",
