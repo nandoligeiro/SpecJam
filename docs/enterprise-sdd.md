@@ -51,3 +51,26 @@ missing or invalid required evidence blocks progression with actionable diagnost
 The initial foundation is a staged implementation, not a supported alternative mode.
 An enterprise readiness claim requires demonstrated enforcement, independent
 review, integration testing and organization-specific compliance assessment.
+
+## Architectural constraint: proportional delivery without document proliferation
+
+Use one canonical delivery flow for small and large features. Scale the depth of
+analysis, applicable reviewers, implementation increments and validation evidence
+by risk, uncertainty, scope and blast radius, not by a separate product profile.
+Retain the existing context/spec/design/build/validate artifact convention and
+conditional design. Do not introduce mandatory user-authored files for each
+quality gate, requirement, traceability link, approval, evidence item or increment.
+Prefer structured sections in existing artifacts and automatically derived metadata
+in existing managed runtime persistence. The canonical machine-readable contract is
+a logical model; JSON serialization is an interchange format, not a mandatory extra
+user-authored sidecar. Select and document a single source of truth before enforcing
+it; avoid independently editable duplicate specifications.
+
+Small low-risk changes must be able to complete the same flow with concise artifacts,
+a single build increment and targeted validation. Large or high-risk changes may
+require deeper analysis, applicable specialist review and multiple increments without
+changing the flow or proliferating mandatory document types. Risk may be high even
+for a one-line change. Mandatory integrity and evidence controls apply throughout.
+Do not require humans to copy data already available in Git, test reports or runtime
+state. Include acceptance tests for low-risk and high-risk features, unchanged
+mandatory artifact count, and failure of missing mandatory evidence.
