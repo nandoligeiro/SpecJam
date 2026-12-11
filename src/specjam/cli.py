@@ -207,6 +207,9 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    junit = commands.add_parser("verify-junit", help="inspect a JUnit XML test report")
+    junit.add_argument("report", type=Path)
+
     evidence = commands.add_parser("collect-evidence", help="render fingerprinted requirement links")
     evidence.add_argument("--spec", required=True, type=Path)
     evidence.add_argument("--repository-root", type=Path, default=Path.cwd())
@@ -430,6 +433,14 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, UnicodeError, RecursionError) as exc:
                 state = replace(state, assurance_error=f"Delivery assurance: {exc}")
                 decision = route(graph, state)
+        if graph.id == "delivery" and decision.may_advance and args.stage in {"spec", "design", "build", "validate"}:
+            from dataclasses import replace
+            from .baseline import baseline
+            try:
+                baseline(args.repository_root, root, register=args.stage == "spec")
+            except (OSError, ValueError, UnicodeError) as exc:
+                state = replace(state, assurance_error=f"Specification baseline: {exc}")
+                decision = route(graph, state)
         if graph.id == "delivery" and not args.trail:
             if args.feature_dir is None:
                 _emit({"error": "Delivery requires --feature-dir for governed audit"})
@@ -440,6 +451,14 @@ def main(argv: list[str] | None = None) -> int:
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "verify-junit":
+        from .test_outcomes import verify_junit
+        try:
+            _emit(verify_junit(args.report))
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "collect-evidence":
         from .delivery_assurance import collect_links
         try:
@@ -638,9 +657,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if decision.accepted else 3
     if args.command == "execution" and args.execution_command == "run":
         request = request_from_dict(_json_object(args.request))
-        from .execution_authorization import authorize_delivery_build
+        from .execution_authorization import authorize_registered_build
         try:
-            authorize_delivery_build(dict(request.metadata), Path(args.workdir))
+            authorize_registered_build(dict(request.metadata), Path(args.workdir))
         except (OSError, ValueError, UnicodeError) as exc:
             _emit({"blocked": True, "error": str(exc)})
             return 2

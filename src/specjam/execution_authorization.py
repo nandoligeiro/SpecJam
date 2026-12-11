@@ -38,3 +38,12 @@ def authorize_delivery_build(metadata: dict, repository_root: Path) -> str | Non
         if path.is_symlink() or not path.is_file() or not path.read_text(encoding="utf-8").strip():
             raise ValueError("required design artifact is unavailable")
     return digest
+
+
+def authorize_registered_build(metadata: dict, repository_root: Path) -> str | None:
+    """Require a locally registered baseline at governed dispatch boundaries."""
+    digest = authorize_delivery_build(metadata, repository_root)
+    if digest is not None:
+        from .baseline import baseline
+        baseline(repository_root, repository_root / metadata["feature_dir"])
+    return digest
