@@ -74,3 +74,25 @@ for a one-line change. Mandatory integrity and evidence controls apply throughou
 Do not require humans to copy data already available in Git, test reports or runtime
 state. Include acceptance tests for low-risk and high-risk features, unchanged
 mandatory artifact count, and failure of missing mandatory evidence.
+
+## Canonical Markdown representation
+
+Use the existing `02-spec.md` as the requirement contract; no JSON sidecar is required.
+
+```markdown
+# FEATURE-1
+
+## Objective
+Prevent duplicate processing.
+
+## REQ-001 — Reject duplicate transaction identifiers
+Kind: functional
+Source: STORY-1
+Acceptance criteria:
+- A repeated identifier produces no second transaction.
+```
+
+Run `python -m specjam.specification path/to/02-spec.md` to validate and fingerprint it.
+Repeat requirement sections for larger features. This increment implements the parser
+and scaffold format, not runtime gate enforcement or semantic approval. Existing
+Markdown specifications need explicit migration before mandatory enforcement.
