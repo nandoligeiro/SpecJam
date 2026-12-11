@@ -1,39 +1,75 @@
 {
   "graph": "discovery",
-  "version": "0.1.1",
-  "start": "epic",
-  "terminal": "done",
+  "version": "0.3.0",
+  "start": "understand",
+  "terminal_stages": [
+    "done",
+    "stopped"
+  ],
   "nodes": {
-    "epic": {
-      "agent": "epic-agent",
-      "required_artifacts": ["01-epic.md"],
-      "subagents": [
-        {"role": "domain", "agent": "specjam-domain-reviewer", "read_only": true}
+    "understand": {
+      "agent": "problem-agent",
+      "required_artifacts": [
+        "01-problem.md"
       ],
-      "next": "stories",
-      "implementation_blocked": true,
-      "blocking_reason": "Stories are not defined"
+      "subagents": [
+        {
+          "role": "domain",
+          "agent": "specjam-domain-reviewer",
+          "read_only": true
+        }
+      ],
+      "next": "investigate",
+      "implementation_blocked": true
     },
-    "stories": {
-      "agent": "stories-agent",
-      "required_artifacts": ["02-stories.md"],
-      "next": "mapping",
-      "implementation_blocked": true,
-      "blocking_reason": "Feature mapping is not complete"
+    "investigate": {
+      "agent": "investigation-agent",
+      "required_artifacts": [
+        "01-problem.md",
+        "02-investigation.md"
+      ],
+      "subagents": [
+        {
+          "role": "architecture",
+          "agent": "specjam-architecture-reviewer",
+          "read_only": true
+        }
+      ],
+      "next": "decide",
+      "implementation_blocked": true
     },
-    "mapping": {
-      "agent": "mapping-agent",
-      "required_artifacts": ["03-mapping.md"],
-      "next": "done",
-      "implementation_blocked": false,
-      "blocking_reason": ""
+    "decide": {
+      "agent": "decision-agent",
+      "required_artifacts": [
+        "01-problem.md",
+        "02-investigation.md",
+        "03-decision.md"
+      ],
+      "transitions": [
+        {
+          "to": "investigate",
+          "when": "investigate"
+        },
+        {
+          "to": "stopped",
+          "when": "stop"
+        },
+        {
+          "to": "done",
+          "when": "deliver"
+        }
+      ],
+      "implementation_blocked": true
+    },
+    "stopped": {
+      "agent": "none",
+      "next": "stopped",
+      "implementation_blocked": true
     },
     "done": {
       "agent": "none",
-      "required_artifacts": [],
       "next": "done",
-      "implementation_blocked": false,
-      "blocking_reason": ""
+      "implementation_blocked": true
     }
   }
 }

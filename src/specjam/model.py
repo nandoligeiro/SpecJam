@@ -124,6 +124,7 @@ class RouteState:
     flags: Mapping[str, bool] = field(default_factory=dict)
     specification_text: str | None = None
     assurance_error: str | None = None
+    discovery_artifacts: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -142,6 +143,8 @@ class RouteDecision:
     writer: str | None
     implementation_blocked: bool = False
     specification_sha256: str | None = None
+    discovery_sha256: str | None = None
+    discovery_decision: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -157,4 +160,6 @@ class RouteDecision:
             "writer": self.writer,
             "implementation_blocked": self.implementation_blocked,
             "specification_sha256": self.specification_sha256,
+            "discovery_sha256": self.discovery_sha256,
+            "discovery_decision": self.discovery_decision,
         }

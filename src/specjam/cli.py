@@ -207,6 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    handoff = commands.add_parser("handoff", help="create Delivery from a recorded Discovery decision")
+    handoff.add_argument("--repository-root", type=Path, default=Path.cwd())
+    handoff.add_argument("--discovery-dir", type=Path, required=True)
+    handoff.add_argument("--slug", required=True)
+
     approval = commands.add_parser("verify-approval", help="verify a signed Git specification")
     approval.add_argument("--repository-root", type=Path, default=Path.cwd())
     approval.add_argument("--feature-dir", type=Path, required=True)
@@ -411,7 +416,8 @@ def main(argv: list[str] | None = None) -> int:
         graph = load_graph(args.graph)
         artifacts = frozenset(args.artifact)
         specification_text = None
-        if graph.id == "delivery":
+        discovery_artifacts = {}
+        if graph.id in {"delivery", "discovery"}:
             # Delivery gates use actual files, never agent-supplied presence claims.
             artifacts = frozenset()
             if args.feature_dir is not None:
@@ -420,14 +426,28 @@ def main(argv: list[str] | None = None) -> int:
                 artifacts = frozenset(name for name in names
                                       if (root / name).is_file()
                                       and (root / name).resolve().parent == root)
+                if graph.id == "discovery":
+                    for name in artifacts:
+                        try:
+                            discovery_artifacts[name] = (root / name).read_text(encoding="utf-8")
+                        except (OSError, UnicodeError):
+                            continue
                 if "02-spec.md" in artifacts:
                     try:
                         specification_text = (root / "02-spec.md").read_text(encoding="utf-8")
                     except (OSError, UnicodeError):
                         pass
-        state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text)
+        state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text, discovery_artifacts=discovery_artifacts)
         from .graph_engine import route
         decision = route(graph, state)
+        if graph.id == "delivery" and decision.may_advance:
+            from dataclasses import replace
+            from .discovery import verify_handoff
+            try:
+                verify_handoff(args.repository_root, root)
+            except (OSError, ValueError, UnicodeError) as exc:
+                state = replace(state, assurance_error=f"Discovery handoff: {exc}")
+                decision = route(graph, state)
         if graph.id == "delivery" and decision.may_advance and args.stage in {"build", "validate"}:
             from dataclasses import replace
             from .delivery_assurance import assess_delivery
@@ -459,16 +479,24 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, UnicodeError) as exc:
                 state = replace(state, assurance_error=f"Specification baseline: {exc}")
                 decision = route(graph, state)
-        if graph.id == "delivery" and not args.trail:
+        if graph.id in {"delivery", "discovery"} and not args.trail:
             if args.feature_dir is None:
-                _emit({"error": "Delivery requires --feature-dir for governed audit"})
+                _emit({"error": "Governed flow requires --feature-dir for audit"})
                 return 2
-            args.trail = str(args.repository_root.resolve() / ".specjam" / "runs" / "delivery.jsonl")
+            args.trail = str(args.repository_root.resolve() / ".specjam" / "runs" / f"{graph.id}.jsonl")
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "handoff":
+        from .discovery import handoff
+        try:
+            _emit({"feature_dir": str(handoff(args.repository_root, args.discovery_dir, args.slug))})
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "verify-approval":
         from .approval import verify_approval
         try:

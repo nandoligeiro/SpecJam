@@ -105,7 +105,7 @@ The route function never writes files, invokes tools, or calls a model. Persiste
 
 SpecJam keeps each flow explicit and data-driven:
 
-- **Discovery** turns uncertainty into a problem statement, evidence, options, and a decision.
+- **Discovery** investigates purpose, problem, evidence, hypotheses and alternatives before deciding whether to stop, investigate further or deliver.
 - **Delivery** runs SDD: `CONTEXT → SPEC → DESIGN? → BUILD → VALIDATE`.
 - **Postmortem** turns an incident record into root cause, actions, and follow-up.
 
