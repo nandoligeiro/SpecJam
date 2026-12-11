@@ -207,6 +207,12 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    evidence = commands.add_parser("collect-evidence", help="render fingerprinted requirement links")
+    evidence.add_argument("--spec", required=True, type=Path)
+    evidence.add_argument("--repository-root", type=Path, default=Path.cwd())
+    evidence.add_argument("--link", action="append", required=True, help="REQ-NNN=relative/path")
+    evidence.add_argument("--validation", action="store_true")
+
     impact = commands.add_parser("impact", help="compare two versions of a specification")
     impact.add_argument("before", type=Path)
     impact.add_argument("after", type=Path)
@@ -434,6 +440,21 @@ def main(argv: list[str] | None = None) -> int:
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "collect-evidence":
+        from .delivery_assurance import collect_links
+        try:
+            links = {}
+            for item in args.link:
+                identifier, separator, path = item.partition("=")
+                if not separator:
+                    raise ValueError("link must be REQ-NNN=relative/path")
+                links.setdefault(identifier, []).append(path)
+            print(collect_links(args.spec.read_text(encoding="utf-8"), links,
+                                args.repository_root, validation=args.validation), end="")
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "impact":
         from .impact import analyze_impact
         try:
