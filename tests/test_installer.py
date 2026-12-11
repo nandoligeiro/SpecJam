@@ -54,5 +54,23 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((postmortem / "04-follow-up.md").exists())
 
 
+    def test_scaffold_resumes_without_overwriting_and_design_is_lazy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            install(target)
+            work = scaffold_flow(target, "delivery", "demo")
+            self.assertFalse((work / "03-design.md").exists())
+            existing = work / "02-spec.md"
+            existing.write_text("authored specification", encoding="utf-8")
+            (work / "04-build.md").unlink()
+            scaffold_flow(target, "delivery", "demo", design_required=True)
+            self.assertEqual(existing.read_text(encoding="utf-8"), "authored specification")
+            self.assertTrue((work / "03-design.md").exists())
+            self.assertTrue((work / "04-build.md").exists())
+            (work / "03-design.md").write_text("authored design", encoding="utf-8")
+            scaffold_flow(target, "delivery", "demo")
+            self.assertEqual((work / "03-design.md").read_text(encoding="utf-8"), "authored design")
+
+
 if __name__ == "__main__":
     unittest.main()
