@@ -216,3 +216,28 @@ The operator must obtain the trusted GPG fingerprint and Git verification setup
 independently. This is standalone provenance verification, not a mandatory approval
 gate, identity registry or protection from a compromised local Git configuration.
 No new mandatory human-authored feature artifacts or product profiles are added.
+
+## Release assurance checkpoint
+
+Operator-configured SPECJAM_TRUSTED_SIGNER and SPECJAM_APPROVAL_COMMIT are checked
+at CLI SPEC/DESIGN/BUILD/VALIDATE, CLI revision, and registered BUILD dispatch.
+Incomplete configuration fails closed; without either variable no cryptographic
+approval is claimed. These are deployment trust inputs, not alternate product
+profiles. They must be protected from agent mutation. Mandatory independent
+identity policy across all installations remains unresolved.
+
+RemoteBinding and require_remote_binding define a verifier contract for trusted
+remote infrastructure. verify_local_checkout checks Git origin, HEAD and committed
+specification digest locally; it does not attest the remote provider's checkout.
+Devin BUILD remains blocked until a provider-side enforced checkout and trusted
+attestation are available. Do not substitute a prompt instruction for that control.
+
+DeliveryAcceptanceTests exercises context, spec, build, validate and tampered
+report rejection through the real CLI. This is an automated acceptance fixture,
+not certification of live agent execution, semantic requirement satisfaction or
+enterprise production readiness.
+
+Before release: verify CI, run actual small documentation and multi-increment
+code features, assess elapsed time and manual steps, exercise real agent dispatch,
+review threat model and approval trust boundaries, support consumer CI and
+non-JUnit infrastructure evidence. Keep the existing artifact count unchanged.
