@@ -28,7 +28,7 @@ Run `python -m specjam.specification path/to/spec.json`.
 Exit 0 indicates structural validity; exit 1 indicates errors.
 The fingerprint identifies content, not author identity or approval.
 Structural validity does not establish business correctness or test coverage.
-The existing router is not yet enforcing this contract.
+The delivery router now checks the structural contract from SPEC through VALIDATE.
 
 ## Planned increments
 
@@ -93,6 +93,23 @@ Acceptance criteria:
 ```
 
 Run `python -m specjam.specification path/to/02-spec.md` to validate and fingerprint it.
-Repeat requirement sections for larger features. This increment implements the parser
-and scaffold format, not runtime gate enforcement or semantic approval. Existing
+Repeat requirement sections for larger features. The router enforces structural validity; semantic approval remains future work. Existing
 Markdown specifications need explicit migration before mandatory enforcement.
+
+## Mandatory routing gate
+
+Delivery routing reads artifacts from the actual feature directory:
+
+```sh
+specjam route --graph .specjam/graphs/delivery-graph.json --stage spec --feature-dir .specjam/work/my-feature
+```
+
+A missing directory, missing specification or invalid requirement contract blocks
+progression. The existing --artifact presence claims do not authorize Delivery.
+Discovery and Postmortem retain their current routing behavior. Valid transitions
+from SPEC through VALIDATE expose the canonical SHA-256 digest, also recorded if
+using the existing trail option. No new per-feature files are required.
+
+This protects routing, not direct execution of arbitrary external coding agents.
+Execution authorization, mandatory audit persistence, authenticated approvals,
+semantic checks and commit-bound evidence are separate follow-up work.

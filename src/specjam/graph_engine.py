@@ -10,6 +10,7 @@ from typing import Any, Iterable, Mapping
 
 from .model import FlowGraph, GraphNode, RouteDecision, RouteState
 from .sessions import SessionPolicy
+from .specification import parse_markdown_spec, specification_digest, validate_spec
 from .skills import SkillReference
 
 
@@ -146,6 +147,23 @@ def route(graph: FlowGraph, state: RouteState) -> RouteDecision:
             implementation_blocked=node.block_implementation,
         )
 
+    digest = None
+    if graph.id == "delivery" and node.id in {"spec", "design", "build", "validate"}:
+        try:
+            if state.specification_text is None:
+                raise ValueError("read actual 02-spec.md content before advancing")
+            document = parse_markdown_spec(state.specification_text)
+            errors = validate_spec(document)
+            if errors:
+                raise ValueError("; ".join(errors))
+            digest = specification_digest(document)
+        except (ValueError, UnicodeError, RecursionError) as exc:
+            return RouteDecision(
+                graph.id, node.id, None, node.agent, (), False, True,
+                f"Specification quality gate: {exc}", node.reviewers,
+                node.writer, True,
+            )
+
     if node.id in graph.terminal_stages:
         return RouteDecision(graph.id, node.id, None, None, (), False, False, None, node.reviewers, node.writer, node.block_implementation)
 
@@ -176,6 +194,7 @@ def route(graph: FlowGraph, state: RouteState) -> RouteDecision:
         reviewers=node.reviewers,
         writer=node.writer,
         implementation_blocked=node.block_implementation,
+        specification_sha256=digest,
     )
 
 
@@ -230,7 +249,9 @@ def record_route(
 ) -> RouteDecision:
     """Evaluate and append a gate evaluation to the audit trail."""
 
-    selected = decision or route(graph, state)
+    selected = route(graph, state)
+    if decision is not None and decision != selected:
+        raise ValueError("provided decision does not match evaluated gate")
     instant = now or datetime.now(timezone.utc)
     store.append(
         TrailEntry(
