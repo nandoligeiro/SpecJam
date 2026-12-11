@@ -424,6 +424,7 @@ def main(argv: list[str] | None = None) -> int:
         if graph.id == "delivery" and decision.may_advance and args.stage in {"build", "validate"}:
             from dataclasses import replace
             from .delivery_assurance import assess_delivery
+            from .baseline import baseline_origin
             try:
                 required = {"04-build.md"}
                 if args.stage == "validate":
@@ -436,6 +437,7 @@ def main(argv: list[str] | None = None) -> int:
                     (root / "05-validate.md").read_text(encoding="utf-8") if args.stage == "validate" else None,
                     args.repository_root,
                     require_test_outcomes=args.stage == "validate",
+                    base_commit=baseline_origin(args.repository_root, root),
                 )
             except (OSError, ValueError, UnicodeError, RecursionError) as exc:
                 state = replace(state, assurance_error=f"Delivery assurance: {exc}")
