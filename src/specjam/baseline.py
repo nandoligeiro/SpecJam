@@ -26,10 +26,12 @@ def baseline(root: Path, feature: Path, *, register: bool = False) -> str:
     with sqlite3.connect(db) as connection:
         connection.execute("CREATE TABLE IF NOT EXISTS baseline (feature TEXT PRIMARY KEY, digest TEXT NOT NULL, document TEXT NOT NULL)")
         if register:
-            connection.execute("INSERT OR IGNORE INTO baseline VALUES (?, ?, ?)",
+            cursor = connection.execute("INSERT OR IGNORE INTO baseline VALUES (?, ?, ?)",
                                (key, digest, json.dumps(document, sort_keys=True)))
-        row = connection.execute("SELECT digest FROM baseline WHERE feature = ?", (key,)).fetchone()
-        if row is None or row[0] != digest:
+            if cursor.rowcount == 1:
+                _capture_base(connection, root, key)
+        row = connection.execute("SELECT digest, document FROM baseline WHERE feature = ?", (key,)).fetchone()
+        if row is None or row[0] != digest or specification_digest(json.loads(row[1])) != digest:
             raise ValueError("specification differs from registered baseline")
     return digest
 
@@ -69,3 +71,35 @@ def revise_baseline(root: Path, feature: Path, expected: str, reason: str) -> di
         connection.execute("UPDATE baseline SET digest = ?, document = ? WHERE feature = ?",
                            (digest, json.dumps(document, sort_keys=True), key))
     return {"previous_sha256": expected, "specification_sha256": digest, "revalidation_required": True}
+
+
+def _capture_base(connection: sqlite3.Connection, root: Path, key: str) -> None:
+    """Capture HEAD once, not a caller-selected comparison commit."""
+    import re
+    import subprocess
+    connection.execute("CREATE TABLE IF NOT EXISTS baseline_origin (feature TEXT PRIMARY KEY, commit_sha TEXT NOT NULL)")
+    try:
+        result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                                capture_output=True, check=True, timeout=10, text=True)
+        commit = result.stdout.strip()
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            return
+    except (OSError, subprocess.SubprocessError):
+        return
+    connection.execute("INSERT OR IGNORE INTO baseline_origin VALUES (?, ?)", (key, commit))
+
+
+def baseline_origin(root: Path, feature: Path) -> str | None:
+    root, feature = root.resolve(), feature.resolve()
+    if not feature.is_relative_to(root):
+        raise ValueError("feature must be inside repository")
+    db = root / ".specjam" / "runs" / "baselines.sqlite3"
+    if not db.is_file():
+        return None
+    with sqlite3.connect(db) as connection:
+        table = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='baseline_origin'").fetchone()
+        if not table:
+            return None
+        row = connection.execute("SELECT commit_sha FROM baseline_origin WHERE feature = ?",
+                                 (feature.relative_to(root).as_posix(),)).fetchone()
+        return row[0] if row else None
