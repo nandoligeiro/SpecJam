@@ -1,0 +1,25 @@
+name: Engineering checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.12.7"
+          enable-cache: false
+      - name: Run core regression suite
+        run: uv run --no-sources python -m unittest discover -s tests -p 'test_*.py'
+      - name: Build distributions
+        run: uv build --no-sources
