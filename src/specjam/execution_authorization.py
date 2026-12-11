@@ -46,7 +46,10 @@ def authorize_registered_build(metadata: dict, repository_root: Path) -> str | N
     if digest is not None:
         from .baseline import baseline
         feature = repository_root / metadata["feature_dir"]
-        baseline(repository_root, feature)
+        if baseline(repository_root, feature) != digest:
+            raise ValueError("specification changed during authorization")
+        from .discovery import verify_handoff
+        verify_handoff(repository_root, feature)
         from .approval import enforce_operator_approval
         enforce_operator_approval(repository_root, feature)
     return digest
