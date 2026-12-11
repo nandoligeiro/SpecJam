@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from specjam.baseline import baseline
 from pathlib import Path
 
 from specjam.graph_engine import load_graph
@@ -33,12 +35,25 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
                     exit_code=1, summary="contract tests failed",
                 )
 
-        sessions = SessionManager({"default": NormalizedHarness()})
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        feature = root / "feature"
+        feature.mkdir()
+        (feature / "01-context.md").write_text("Context", encoding="utf-8")
+        (feature / "02-spec.md").write_text(
+            "# FEATURE-1\n## Objective\nAvoid duplicates\n## REQ-001 — Reject duplicates\n"
+            "Kind: functional\nSource: STORY-1\nAcceptance criteria:\n- No duplicate event\n",
+            encoding="utf-8",
+        )
+        baseline(root, feature, register=True)
+        sessions = SessionManager({"default": NormalizedHarness()}, repository_root=root)
         provider = InMemorySkillProvider({("learning-domain-driven-design", "latest"): "# DDD"})
         runtime = MetaHarnessRuntime(sessions, SkillResolver({"ligeiro-mindware": provider}))
         plan = runtime.plan_increment(
             load_graph(GRAPH_DIR / "delivery-graph.json"),
             "build", "run-exec", "inc-1", "Build API",
+            feature_dir="feature", design_required=False,
         )
         executed = runtime.execute_increment(
             plan.implementation.session_id, poll_interval_seconds=0.01,
