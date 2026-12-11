@@ -411,7 +411,8 @@ def main(argv: list[str] | None = None) -> int:
         graph = load_graph(args.graph)
         artifacts = frozenset(args.artifact)
         specification_text = None
-        if graph.id == "delivery":
+        discovery_artifacts = {}
+        if graph.id in {"delivery", "discovery"}:
             # Delivery gates use actual files, never agent-supplied presence claims.
             artifacts = frozenset()
             if args.feature_dir is not None:
@@ -420,12 +421,18 @@ def main(argv: list[str] | None = None) -> int:
                 artifacts = frozenset(name for name in names
                                       if (root / name).is_file()
                                       and (root / name).resolve().parent == root)
+                if graph.id == "discovery":
+                    for name in artifacts:
+                        try:
+                            discovery_artifacts[name] = (root / name).read_text(encoding="utf-8")
+                        except (OSError, UnicodeError):
+                            continue
                 if "02-spec.md" in artifacts:
                     try:
                         specification_text = (root / "02-spec.md").read_text(encoding="utf-8")
                     except (OSError, UnicodeError):
                         pass
-        state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text)
+        state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text, discovery_artifacts=discovery_artifacts)
         from .graph_engine import route
         decision = route(graph, state)
         if graph.id == "delivery" and decision.may_advance and args.stage in {"build", "validate"}:
@@ -459,11 +466,11 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, UnicodeError) as exc:
                 state = replace(state, assurance_error=f"Specification baseline: {exc}")
                 decision = route(graph, state)
-        if graph.id == "delivery" and not args.trail:
+        if graph.id in {"delivery", "discovery"} and not args.trail:
             if args.feature_dir is None:
-                _emit({"error": "Delivery requires --feature-dir for governed audit"})
+                _emit({"error": "Governed flow requires --feature-dir for audit"})
                 return 2
-            args.trail = str(args.repository_root.resolve() / ".specjam" / "runs" / "delivery.jsonl")
+            args.trail = str(args.repository_root.resolve() / ".specjam" / "runs" / f"{graph.id}.jsonl")
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
