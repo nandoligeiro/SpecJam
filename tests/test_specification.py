@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from specjam.specification import specification_digest, validate_spec
+from specjam.specification import parse_markdown_spec, specification_digest, validate_spec
 
 
 def example():
@@ -47,3 +47,20 @@ class SpecificationTests(unittest.TestCase):
         for document in (None, [], {}, {"schema_version": True, "requirements": [None]}):
             with self.subTest(document=document):
                 self.assertTrue(validate_spec(document))
+
+
+class MarkdownSpecificationTests(unittest.TestCase):
+    def test_small_feature(self):
+        text = "# FEATURE-1\n## Objective\nPrevent duplicate transactions\n## REQ-001 — Reject duplicate transaction identifiers\nKind: functional\nSource: STORY-1\nAcceptance criteria:\n- Repeated identifier produces no second transaction\n"
+        document = parse_markdown_spec(text)
+        self.assertEqual(document, example())
+        self.assertEqual(validate_spec(document), [])
+        self.assertEqual(specification_digest(document), specification_digest(example()))
+        large = text + "## REQ-002 — Limit latency\nKind: quality\nSource: STORY-1\nAcceptance criteria:\n- p99 below 100 ms\n"
+        self.assertEqual(validate_spec(parse_markdown_spec(large)), [])
+
+    def test_missing_and_ambiguous_fields(self):
+        self.assertTrue(validate_spec(parse_markdown_spec("# F-1\n## Objective\nExample")))
+        for text in ("# F-1\n# F-2", "# F-1\n## Unknown", "# F-1\n## REQ-001 — Test\nKind: functional\nKind: quality"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                parse_markdown_spec(text)

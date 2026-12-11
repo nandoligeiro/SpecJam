@@ -32,7 +32,7 @@ FLOW_TEMPLATES: dict[str, dict[str, str]] = {
     },
     "delivery": {
         "01-context.md": "# Context\n\n## Problem\n\n## Evidence\n\n## Blockers\n",
-        "02-spec.md": "# Specification\n\n## User outcome\n\n## Requirements\n\n## Acceptance criteria\n",
+        "02-spec.md": "# FEATURE-ID\n\n## Objective\n\n## REQ-001 — \n\nKind: functional\nSource: \nAcceptance criteria:\n- \n",
         "03-design.md": "# Design\n\n## Decision\n\n## Alternatives\n\n## Consequences\n",
         "04-build.md": "# Build\n\n## Changes\n\n## Evidence\n",
         "05-validate.md": "# Validate\n\n## Evidence\n\n## Result\n",
