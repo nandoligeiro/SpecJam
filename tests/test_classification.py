@@ -12,5 +12,15 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(classify_request("What is the current API?").flow, "daily")
 
 
+    def test_changes_never_use_daily(self):
+        for request in ("Fix a README typo", "Can you update the documentation?", "Corrigir documentação", "Crie um endpoint?", "Update API?"):
+            with self.subTest(request=request):
+                self.assertEqual(classify_request(request).flow, "delivery")
+        self.assertEqual(classify_request("Fix a README typo").level, "L1")
+        self.assertEqual(classify_request("Small security fix").flow, "discovery")
+        self.assertEqual(classify_request("Corrigir pagamento").flow, "discovery")
+        self.assertEqual(classify_request("Como funciona o cache?").flow, "daily")
+
+
 if __name__ == "__main__":
     unittest.main()
