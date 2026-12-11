@@ -207,6 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    handoff = commands.add_parser("handoff", help="create Delivery from a recorded Discovery decision")
+    handoff.add_argument("--repository-root", type=Path, default=Path.cwd())
+    handoff.add_argument("--discovery-dir", type=Path, required=True)
+    handoff.add_argument("--slug", required=True)
+
     approval = commands.add_parser("verify-approval", help="verify a signed Git specification")
     approval.add_argument("--repository-root", type=Path, default=Path.cwd())
     approval.add_argument("--feature-dir", type=Path, required=True)
@@ -435,6 +440,14 @@ def main(argv: list[str] | None = None) -> int:
         state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text, discovery_artifacts=discovery_artifacts)
         from .graph_engine import route
         decision = route(graph, state)
+        if graph.id == "delivery" and decision.may_advance:
+            from dataclasses import replace
+            from .discovery import verify_handoff
+            try:
+                verify_handoff(args.repository_root, root)
+            except (OSError, ValueError, UnicodeError) as exc:
+                state = replace(state, assurance_error=f"Discovery handoff: {exc}")
+                decision = route(graph, state)
         if graph.id == "delivery" and decision.may_advance and args.stage in {"build", "validate"}:
             from dataclasses import replace
             from .delivery_assurance import assess_delivery
@@ -476,6 +489,14 @@ def main(argv: list[str] | None = None) -> int:
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "handoff":
+        from .discovery import handoff
+        try:
+            _emit({"feature_dir": str(handoff(args.repository_root, args.discovery_dir, args.slug))})
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "verify-approval":
         from .approval import verify_approval
         try:
