@@ -180,8 +180,12 @@ class HarnessPlanner:
 
     def classify(self, objective: str, graph: FlowGraph) -> Classification:
         classification = classify_request(objective, critical=graph.id == "postmortem")
-        if graph.id in {"discovery", "postmortem"} and classification.level != "L3":
+        if graph.id in {"discovery", "postmortem"}:
             return Classification("L3", graph.id, f"{graph.id} requires governed planning")
+        if graph.id == "delivery" and classification.level == "L0":
+            return Classification("L1", "delivery", "explicit Delivery graph requires governed planning")
+        if graph.id == "delivery":
+            return Classification(classification.level, "delivery", classification.reason)
         return classification
 
     def route_memory(self, classification: Classification, base: MemoryPolicy) -> MemoryRouting:
@@ -221,7 +225,7 @@ class HarnessPlanner:
         checks = self._evaluation_checks(graph, node, objective, bool(memories))
         planning = {
             "L0": "direct",
-            "L1": "direct-with-validation",
+            "L1": "staged",
             "L2": "staged",
             "L3": "hierarchical",
         }[classification.level]
