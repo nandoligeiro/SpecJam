@@ -26,9 +26,9 @@ FLOW_GRAPH_FILES = {
 
 FLOW_TEMPLATES: dict[str, dict[str, str]] = {
     "discovery": {
-        "01-epic.md": "# Epic\n\n## Outcome\n\n## Scope\n\n## Evidence\n",
-        "02-stories.md": "# Stories\n\n## Story list\n\n## Acceptance criteria\n",
-        "03-mapping.md": "# Feature mapping\n\n## Story to feature mapping\n\n## Dependencies\n",
+        "01-problem.md": "# Problem\n\n## Purpose\n\n## Problem\n\n## Affected parties\n\n## Expected outcome\n",
+        "02-investigation.md": "# Investigation\n\n## Evidence\n\n## Hypotheses\n\n## Constraints\n\n## Uncertainties\n",
+        "03-decision.md": "# Decision\n\n## Alternatives\n\n## Trade-offs\n\n## Decision\n\n## Rationale\n\n## Next steps\n",
     },
     "delivery": {
         "01-context.md": "# Context\n\n## Problem\n\n## Evidence\n\n## Blockers\n",
