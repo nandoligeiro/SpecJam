@@ -430,6 +430,14 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, UnicodeError, RecursionError) as exc:
                 state = replace(state, assurance_error=f"Delivery assurance: {exc}")
                 decision = route(graph, state)
+        if graph.id == "delivery" and decision.may_advance and args.stage in {"spec", "design", "build", "validate"}:
+            from dataclasses import replace
+            from .baseline import baseline
+            try:
+                baseline(args.repository_root, root, register=args.stage == "spec")
+            except (OSError, ValueError, UnicodeError) as exc:
+                state = replace(state, assurance_error=f"Specification baseline: {exc}")
+                decision = route(graph, state)
         if graph.id == "delivery" and not args.trail:
             if args.feature_dir is None:
                 _emit({"error": "Delivery requires --feature-dir for governed audit"})
@@ -638,9 +646,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if decision.accepted else 3
     if args.command == "execution" and args.execution_command == "run":
         request = request_from_dict(_json_object(args.request))
-        from .execution_authorization import authorize_delivery_build
+        from .execution_authorization import authorize_registered_build
         try:
-            authorize_delivery_build(dict(request.metadata), Path(args.workdir))
+            authorize_registered_build(dict(request.metadata), Path(args.workdir))
         except (OSError, ValueError, UnicodeError) as exc:
             _emit({"blocked": True, "error": str(exc)})
             return 2
