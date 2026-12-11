@@ -11,6 +11,17 @@ from specjam.model import FlowGraph, GraphNode, RouteState, Transition
 GRAPH_DIR = Path(__file__).parents[1] / "src/specjam/payload/workspace/graphs"
 
 
+VALID_SPEC = """# FEATURE-1
+## Objective
+Avoid duplicate processing
+## REQ-001 — Reject duplicate identifiers
+Kind: functional
+Source: STORY-1
+Acceptance criteria:
+- No duplicate transaction
+"""
+
+
 class GraphEngineTests(unittest.TestCase):
     def test_delivery_context_requires_context_artifact(self):
         graph = load_graph(GRAPH_DIR / "delivery-graph.json")
@@ -35,7 +46,7 @@ class GraphEngineTests(unittest.TestCase):
 
     def test_delivery_spec_routes_to_build_without_design(self):
         graph = load_graph(GRAPH_DIR / "delivery-graph.json")
-        decision = route(graph, RouteState("spec", frozenset({"02-spec.md"})))
+        decision = route(graph, RouteState("spec", frozenset({"02-spec.md"}), specification_text=VALID_SPEC))
         self.assertTrue(decision.may_advance)
         self.assertEqual(decision.next_stage, "build")
         self.assertEqual(decision.reviewers, ("domain", "architecture", "security", "observability", "tests"))
@@ -44,10 +55,26 @@ class GraphEngineTests(unittest.TestCase):
 
     def test_design_is_conditional(self):
         graph = load_graph(GRAPH_DIR / "delivery-graph.json")
-        with_design = route(graph, RouteState("spec", frozenset({"02-spec.md"}), {"design_required": True}))
-        without_design = route(graph, RouteState("spec", frozenset({"02-spec.md"}), {"design_required": False}))
+        with_design = route(graph, RouteState("spec", frozenset({"02-spec.md"}), {"design_required": True}, VALID_SPEC))
+        without_design = route(graph, RouteState("spec", frozenset({"02-spec.md"}), {"design_required": False}, VALID_SPEC))
         self.assertEqual(with_design.next_stage, "design")
         self.assertEqual(without_design.next_stage, "build")
+
+    def test_invalid_or_missing_spec_blocks_later_delivery_stages(self):
+        graph = load_graph(GRAPH_DIR / "delivery-graph.json")
+        for stage in ("spec", "design", "build", "validate"):
+            artifacts = frozenset(graph.nodes[stage].required_artifacts)
+            for content in (None, "", "# FEATURE-1"):
+                with self.subTest(stage=stage, content=content):
+                    decision = route(graph, RouteState(stage, artifacts, {"spec_valid": True}, content))
+                    self.assertTrue(decision.blocked)
+                    self.assertTrue(decision.implementation_blocked)
+                    self.assertFalse(decision.may_advance)
+
+    def test_valid_spec_records_digest(self):
+        graph = load_graph(GRAPH_DIR / "delivery-graph.json")
+        decision = route(graph, RouteState("spec", frozenset({"02-spec.md"}), specification_text=VALID_SPEC))
+        self.assertEqual(len(decision.specification_sha256), 64)
 
     def test_discovery_requires_epic_before_stories(self):
         graph = load_graph(GRAPH_DIR / "discovery-graph.json")
@@ -98,7 +125,7 @@ class GraphEngineTests(unittest.TestCase):
         graph = load_graph(GRAPH_DIR / "delivery-graph.json")
         with tempfile.TemporaryDirectory() as directory:
             trail = TrailStore(Path(directory) / "run.jsonl")
-            state = RouteState("spec", frozenset({"02-spec.md"}))
+            state = RouteState("spec", frozenset({"02-spec.md"}), specification_text=VALID_SPEC)
             record_route(trail, "run-1", graph, state, now=datetime(2026, 1, 1, tzinfo=timezone.utc))
             record_route(trail, "run-1", graph, state, now=datetime(2026, 1, 2, tzinfo=timezone.utc))
             entries = trail.read()
