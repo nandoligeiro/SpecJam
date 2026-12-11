@@ -203,6 +203,7 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--artifact", action="append", default=[])
     route.add_argument("--flag", action="append", default=[])
     route.add_argument("--trail")
+    route.add_argument("--repository-root", type=Path, default=Path.cwd(), help="repository root for evidence paths")
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
@@ -399,12 +400,30 @@ def main(argv: list[str] | None = None) -> int:
                     except (OSError, UnicodeError):
                         pass
         state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text)
+        from .graph_engine import route
+        decision = route(graph, state)
+        if graph.id == "delivery" and decision.may_advance and args.stage in {"build", "validate"}:
+            from dataclasses import replace
+            from .delivery_assurance import assess_delivery
+            try:
+                required = {"04-build.md"}
+                if args.stage == "validate":
+                    required.add("05-validate.md")
+                if not required <= artifacts:
+                    raise ValueError("missing actual assurance artifacts")
+                assess_delivery(
+                    specification_text,
+                    (root / "04-build.md").read_text(encoding="utf-8"),
+                    (root / "05-validate.md").read_text(encoding="utf-8") if args.stage == "validate" else None,
+                    args.repository_root,
+                )
+            except (OSError, ValueError, UnicodeError, RecursionError) as exc:
+                decision = replace(decision, next_stage=None, next_agent=graph.nodes[args.stage].agent,
+                                   may_advance=False, blocked=True, implementation_blocked=True,
+                                   blocking_reason=f"Delivery assurance: {exc}")
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
-            decision = record_route(trail_type(args.trail), args.run_id, graph, state)
-        else:
-            from .graph_engine import route
-            decision = route(graph, state)
+            record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
     if args.command == "rws" and args.rws_command == "validate":
