@@ -34,8 +34,8 @@ FLOW_TEMPLATES: dict[str, dict[str, str]] = {
         "01-context.md": "# Context\n\n## Problem\n\n## Evidence\n\n## Blockers\n",
         "02-spec.md": "# FEATURE-ID\n\n## Objective\n\n## REQ-001 — \n\nKind: functional\nSource: \nAcceptance criteria:\n- \n",
         "03-design.md": "# Design\n\n## Decision\n\n## Alternatives\n\n## Consequences\n",
-        "04-build.md": "# Build\n\n## Changes\n\n## Evidence\n",
-        "05-validate.md": "# Validate\n\n## Evidence\n\n## Result\n",
+        "04-build.md": "# Build\n\nSpecification SHA256: \n\n## Changes\n\n## Traceability\n",
+        "05-validate.md": "# Validate\n\nSpecification SHA256: \n\n## Verification evidence\n\n## Result\n",
     },
     "postmortem": {
         "01-triage.md": "# Triage\n\n## Impact\n\n## Scope\n\n## Evidence\n",
