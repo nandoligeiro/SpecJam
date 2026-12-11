@@ -137,8 +137,19 @@ class MetaHarnessRuntime:
         repository: str | None = None,
         tools: tuple[str, ...] = (),
         parent_harness_version: str | None = None,
+        feature_dir: str | None = None,
+        design_required: bool | None = None,
     ) -> IncrementPlan:
         node = graph.nodes[stage]
+        delivery_metadata = {}
+        if graph.id == "delivery" and stage == "build" and feature_dir is not None:
+            from .baseline import baseline
+            root = self.sessions.repository_root
+            delivery_metadata = {
+                "feature_dir": feature_dir,
+                "design_required": design_required,
+                "specification_sha256": baseline(root, root / feature_dir),
+            }
         policy = SessionPolicy.from_dict(node.session_policy)
         references = tuple(SkillReference.parse(value) for value in node.skills)
         skill_policy = node.metadata.get("skill_policy", {})
@@ -224,6 +235,7 @@ class MetaHarnessRuntime:
             context_items=context,
             metadata={
                 "graph": graph.id, "stage": stage,
+                **delivery_metadata,
                 "harness_version": harness.version,
                 "harness_config": harness.to_dict(),
                 "resolved_skills": skill_provenance,
