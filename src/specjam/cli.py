@@ -452,6 +452,8 @@ def main(argv: list[str] | None = None) -> int:
             from dataclasses import replace
             from .baseline import baseline
             try:
+                from .approval import enforce_operator_approval
+                enforce_operator_approval(args.repository_root, root)
                 baseline(args.repository_root, root, register=args.stage == "spec")
             except (OSError, ValueError, UnicodeError) as exc:
                 state = replace(state, assurance_error=f"Specification baseline: {exc}")
@@ -477,6 +479,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "revise-spec":
         from .baseline import revise_baseline
         try:
+            from .approval import enforce_operator_approval
+            enforce_operator_approval(args.repository_root, args.feature_dir)
             _emit(revise_baseline(args.repository_root, args.feature_dir, args.expected, args.reason))
             return 0
         except (OSError, ValueError, UnicodeError) as exc:

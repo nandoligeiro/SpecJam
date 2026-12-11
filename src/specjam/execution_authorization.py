@@ -45,5 +45,8 @@ def authorize_registered_build(metadata: dict, repository_root: Path) -> str | N
     digest = authorize_delivery_build(metadata, repository_root)
     if digest is not None:
         from .baseline import baseline
-        baseline(repository_root, repository_root / metadata["feature_dir"])
+        feature = repository_root / metadata["feature_dir"]
+        baseline(repository_root, feature)
+        from .approval import enforce_operator_approval
+        enforce_operator_approval(repository_root, feature)
     return digest
