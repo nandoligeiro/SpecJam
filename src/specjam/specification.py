@@ -57,6 +57,64 @@ def specification_digest(document: Any) -> str:
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def parse_markdown_spec(text: str) -> dict[str, Any]:
+    """Read the single authoritative contract from the existing Markdown artifact.
+
+    The spec uses one level-two Objective heading and one level-two heading per
+    requirement. Each requirement contains Kind, Source and Acceptance criteria.
+    Unexpected sections are rejected instead of silently dropping requirements.
+    """
+    document: dict[str, Any] = {"schema_version": 1, "requirements": []}
+    current: dict[str, Any] | None = None
+    section = ""
+    seen_fields: set[str] = set()
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("# "):
+            if "feature_id" in document:
+                raise ValueError("duplicate feature heading")
+            document["feature_id"] = line[2:].strip()
+        elif line.startswith("## "):
+            current = None
+            section = line[3:].strip()
+            seen_fields = set()
+            if section == "Objective":
+                if "objective" in document:
+                    raise ValueError("duplicate Objective")
+                document["objective"] = ""
+            elif section.startswith("REQ-"):
+                identifier, separator, statement = section.partition(" — ")
+                if not separator:
+                    raise ValueError("requirement heading must be REQ-NNN — statement")
+                current = {"id": identifier, "statement": statement, "acceptance_criteria": []}
+                document["requirements"].append(current)
+            else:
+                raise ValueError(f"unsupported section: {section}")
+        elif current is not None:
+            if line.startswith("- "):
+                if "acceptance_criteria" not in seen_fields:
+                    raise ValueError("acceptance criterion must follow Acceptance criteria:")
+                current["acceptance_criteria"].append(line[2:].strip())
+            else:
+                label, separator, value = line.partition(":")
+                key = {"Kind": "kind", "Source": "source", "Acceptance criteria": "acceptance_criteria"}.get(label)
+                if not separator or key is None or key in seen_fields:
+                    raise ValueError(f"invalid or duplicate requirement field: {line}")
+                seen_fields.add(key)
+                if key == "acceptance_criteria":
+                    if value.strip():
+                        raise ValueError("Acceptance criteria: must be followed by bullets")
+                else:
+                    current[key] = value.strip()
+        elif section == "Objective":
+            document["objective"] = (document["objective"] + " " + line).strip()
+        else:
+            raise ValueError(f"unexpected content: {line}")
+    return document
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     from pathlib import Path
@@ -65,7 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("path", type=Path)
     args = parser.parse_args(argv)
     try:
-        document = json.loads(args.path.read_text(encoding="utf-8"))
+        text = args.path.read_text(encoding="utf-8")
+        document = parse_markdown_spec(text) if args.path.suffix.lower() == ".md" else json.loads(text)
         errors = validate_spec(document)
         digest = None if errors else specification_digest(document)
     except (OSError, UnicodeError, ValueError, RecursionError) as exc:
