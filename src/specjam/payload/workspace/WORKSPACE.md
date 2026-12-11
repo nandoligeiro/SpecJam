@@ -7,7 +7,7 @@ SpecJam is a harness-neutral engineering method. Use natural language at the ent
 - Select a graph: `discovery`, `delivery`, or `postmortem`.
 - Load the current stage and required artifacts before taking action.
 - If an artifact is missing, report it and stop at the gate.
-- Keep graph routing pure; adapters may persist the returned decision to the run trail.
+- Keep graph routing pure; Delivery CLI must persist decisions and verify actual artifact content.
 - Reviewers may read and search only. They never edit, execute, or write shared artifacts.
 - Collect every reviewer result, including failed and blocked outcomes.
 - Exactly one synthesis writer may update the shared artifact after review.
@@ -23,9 +23,9 @@ SpecJam is a harness-neutral engineering method. Use natural language at the ent
 ## Flow vocabulary
 
 - **Discovery**: create the Epic, define Stories, and map them to Features.
-- **Delivery**: execute `SPEC → DESIGN? → BUILD → VALIDATE`; the design stage is conditional.
+- **Delivery**: execute `CONTEXT → SPEC → DESIGN? → BUILD → VALIDATE`; the design stage is conditional.
 - **Postmortem**: triage, establish root cause, define actions, and follow up.
-- **Daily** is a supporting L0–L3 loop, not a graph.
+- **Daily** is a supporting classification loop, not a graph. Only read-only L0 stays outside Delivery. L1/L2 changes use the same Delivery gates; L3 starts with Discovery.
 
 ## RWSA vocabulary
 
