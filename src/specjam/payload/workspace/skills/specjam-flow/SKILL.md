@@ -3,7 +3,8 @@ name: specjam-flow
 description: Select and execute a SpecJam Discovery, Delivery, or Postmortem flow with deterministic artifact gates, bounded reviews, and an append-only run trail. Use when an agent is asked to begin or continue engineering work in a SpecJam repository.
 license: Apache-2.0
 metadata:
-  specjam_version: "0.0.1"
+  specjam_version: "0.5.0"
+  reasoning_contract: upstream-v1
   contract: RWSA
 ---
 
@@ -16,12 +17,12 @@ Activate for engineering requests that must be staged, audited, or resumed. Do n
 ## Workflow
 
 1. Classify the request as L0, L1, L2, or L3.
-2. Select `discovery`, `delivery`, or `postmortem`.
+2. Keep read-only L0 in Daily; route L1/L2 changes through Delivery, and L3 uncertainty through Discovery before any Delivery. Use Postmortem for incident learning.
 3. Read the current stage and all required artifacts.
-4. Evaluate the route. For Delivery, invoke the CLI with --feature-dir and --repository-root so actual content and assurance gates are evaluated and audited. If blocked, name the cause and stop.
+4. Evaluate the route. For Discovery and Delivery, invoke the CLI with --feature-dir and --repository-root so actual content and assurance gates are evaluated and audited. If blocked, name the cause and stop.
 5. Dispatch declared reviewers with `read` and `search` only.
 6. Preserve every result, including failures and blocked dispatches.
-7. Record the transition.
+7. Re-evaluate the gate against the synthesized artifact and preserve the audited transition. Do not advance from a failed review.
 
 ## Semantics
 
