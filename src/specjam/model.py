@@ -122,6 +122,7 @@ class RouteState:
     stage: str
     artifacts: frozenset[str] = frozenset()
     flags: Mapping[str, bool] = field(default_factory=dict)
+    specification_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,7 @@ class RouteDecision:
     reviewers: tuple[str, ...]
     writer: str | None
     implementation_blocked: bool = False
+    specification_sha256: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -153,4 +155,5 @@ class RouteDecision:
             "reviewers": list(self.reviewers),
             "writer": self.writer,
             "implementation_blocked": self.implementation_blocked,
+            "specification_sha256": self.specification_sha256,
         }
