@@ -6,7 +6,7 @@ workspace contract.
 
 ## Flows
 
-- **Discovery** turns an initiative into mapped stories and delivery increments.
+- **Discovery** frames the problem, investigates evidence and evaluates alternatives before committing to Delivery.
 - **Delivery** follows `CONTEXT → SPEC → DESIGN? → BUILD → VALIDATE`.
 - **Postmortem** follows evidence, root-cause, actions, synthesis and follow-up.
 
