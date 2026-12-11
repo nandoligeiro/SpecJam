@@ -207,6 +207,10 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    impact = commands.add_parser("impact", help="compare two versions of a specification")
+    impact.add_argument("before", type=Path)
+    impact.add_argument("after", type=Path)
+
     rws = commands.add_parser("rws", help="validate an RWSA contract")
     rws_commands = rws.add_subparsers(dest="rws_command", required=True)
     rws_validate = rws_commands.add_parser("validate")
@@ -420,11 +424,24 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, UnicodeError, RecursionError) as exc:
                 state = replace(state, assurance_error=f"Delivery assurance: {exc}")
                 decision = route(graph, state)
+        if graph.id == "delivery" and not args.trail:
+            if args.feature_dir is None:
+                _emit({"error": "Delivery requires --feature-dir for governed audit"})
+                return 2
+            args.trail = str(args.repository_root.resolve() / ".specjam" / "runs" / "delivery.jsonl")
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "impact":
+        from .impact import analyze_impact
+        try:
+            _emit(analyze_impact(args.before.read_text(encoding="utf-8"), args.after.read_text(encoding="utf-8")))
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "rws" and args.rws_command == "validate":
         profile = load_rwsa(args.path)
         _emit({"valid": True, "skill": profile.routing.name, "workflow_steps": len(profile.workflow)})

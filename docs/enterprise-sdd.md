@@ -133,3 +133,16 @@ it does not independently verify test execution, outcomes, semantic coverage or
 commit identity. Direct routing API and executor authorization are not yet complete
 assurance boundaries. Automated generation of links/hashes, mandatory audit storage
 and authenticated baselines remain follow-up work.
+
+## Change impact and CI foundations
+
+Run `specjam impact old-spec.md new-spec.md` to report added, removed and
+changed requirement IDs and the proposed revalidation scope. The old version
+may be retrieved from Git; no additional permanent feature artifact is required.
+This is requirement-level impact, not a source dependency graph or an approval.
+Delivery CLI routing defaults to the repository's .specjam/runs/delivery.jsonl
+trail when no explicit trail is provided. This local trail is not tamper-proof.
+Engineering checks run the regression suite and build distributions on PRs.
+Repository administrators must require the check in branch protection separately.
+Authenticated approvals, execution authorization, independent test outcome checks,
+trusted baselines and consumer CI enforcement remain outstanding.
