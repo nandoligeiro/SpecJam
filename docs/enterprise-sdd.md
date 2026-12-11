@@ -146,3 +146,20 @@ Engineering checks run the regression suite and build distributions on PRs.
 Repository administrators must require the check in branch protection separately.
 Authenticated approvals, execution authorization, independent test outcome checks,
 trusted baselines and consumer CI enforcement remain outstanding.
+
+## Execution preflight and evidence collection
+
+Declared Delivery BUILD requests submitted through execution run must include
+metadata graph=delivery, stage=build, feature_dir, specification_sha256 and a
+boolean design_required. The CLI reads current local artifacts before dispatch.
+This is a preflight, not an authenticated authorization token or a sandbox;
+undeclared requests, direct adapters, replay and SessionManager entry points
+are not covered. Remote execution also needs independent commit binding.
+
+Use `specjam collect-evidence --spec path/to/02-spec.md --link REQ-001=src/code.py`
+to generate the existing BUILD section with fingerprints. Use --validation for
+VALIDATE evidence. The caller supplies requirement-to-file associations and
+incorporates the generated section into the existing Markdown. No extra feature
+files are required. Test outcome authenticity is not established by hashing.
+Adversarial regression cases cover malformed paths, stale fingerprints, missing
+design and changed evidence; comparative enterprise benchmarks remain pending.

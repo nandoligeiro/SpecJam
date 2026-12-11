@@ -92,3 +92,23 @@ def assess_delivery(spec: str, build: str, validation: str | None, root: Path) -
             raise ValueError("missing validation evidence: " + ", ".join(sorted(required - verified)))
     return {"specification_sha256": digest, "requirements": sorted(required),
             "linked_requirements": sorted(linked), "evidence_linked_requirements": sorted(verified)}
+
+
+def collect_links(spec: str, links: dict[str, list[str]], root: Path, *, validation: bool = False) -> str:
+    """Generate existing-artifact sections from explicit requirement/path links."""
+    document = parse_markdown_spec(spec)
+    digest = specification_digest(document)
+    required = {row["id"] for row in document["requirements"]}
+    if not isinstance(links, dict) or set(links) != required:
+        raise ValueError("links must cover exactly the current requirement IDs")
+    heading = "## Verification evidence" if validation else "## Traceability"
+    rows = [f"Specification SHA256: {digest}", "", heading]
+    for identifier in sorted(required):
+        paths = links[identifier]
+        if not isinstance(paths, list) or not paths or not all(isinstance(p, str) and p.strip() for p in paths):
+            raise ValueError(f"missing file links for {identifier}")
+        for path in sorted(set(paths)):
+            if any(char in path for char in ("\n", "\r", "|")):
+                raise ValueError("unsupported character in evidence path")
+            rows.append(f"- {identifier} | {path} | {_file_digest(root.resolve(), path)}")
+    return "\n".join(rows) + "\n"
