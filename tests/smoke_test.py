@@ -20,7 +20,7 @@ subprocess.run([sys.executable, "-m", "specjam", "--help"], check=True, stdout=s
 
 graph_root = files("specjam.payload").joinpath("workspace", "graphs")
 expected = {
-    "discovery-graph.json": ("discovery", "epic", "done"),
+    "discovery-graph.json": ("discovery", "understand", "done"),
     "delivery-graph.json": ("delivery", "context", "done"),
     "postmortem-graph.json": ("postmortem", "triage", "done"),
 }
@@ -30,6 +30,6 @@ for filename, (graph_id, start, terminal) in expected.items():
     graph = load_graph(resource)
     assert payload["graph"] == graph_id
     assert graph.start_stage == start
-    assert graph.terminal_stages == frozenset({terminal})
+    assert graph.terminal_stages == (frozenset({"done", "stopped"}) if graph_id == "discovery" else frozenset({terminal}))
 
 print(f"specjam {__version__}: distribution smoke test passed")
