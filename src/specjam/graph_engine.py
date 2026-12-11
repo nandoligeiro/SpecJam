@@ -164,14 +164,26 @@ def route(graph: FlowGraph, state: RouteState) -> RouteDecision:
                 node.writer, True,
             )
 
-    if graph.id == "delivery" and state.assurance_error:
+    discovery_result = {}
+    if graph.id == "discovery" and node.id not in graph.terminal_stages and graph.version == "0.3.0":
+        from .discovery import assess_discovery
+        try:
+            discovery_result = assess_discovery(node.id, state.discovery_artifacts)
+        except ValueError as exc:
+            return RouteDecision(graph.id, node.id, None, node.agent, (), False, True,
+                                 f"Discovery quality gate: {exc}", node.reviewers, node.writer, True)
+
+    if graph.id in {"delivery", "discovery"} and state.assurance_error:
         return RouteDecision(graph.id, node.id, None, node.agent, (), False, True,
                              state.assurance_error, node.reviewers, node.writer, True)
 
     if node.id in graph.terminal_stages:
         return RouteDecision(graph.id, node.id, None, None, (), False, False, None, node.reviewers, node.writer, node.block_implementation)
 
-    next_stage = next((edge.to for edge in node.transitions if _matches(edge.when, state.flags)), None)
+    flags = state.flags
+    if "decision" in discovery_result:
+        flags = {discovery_result["decision"]: True}
+    next_stage = next((edge.to for edge in node.transitions if _matches(edge.when, flags)), None)
     if next_stage is None:
         return RouteDecision(
             graph.id,
@@ -199,6 +211,8 @@ def route(graph: FlowGraph, state: RouteState) -> RouteDecision:
         writer=node.writer,
         implementation_blocked=node.block_implementation,
         specification_sha256=digest,
+        discovery_sha256=discovery_result.get("discovery_sha256"),
+        discovery_decision=discovery_result.get("decision"),
     )
 
 
