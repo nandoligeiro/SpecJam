@@ -1,0 +1,76 @@
+# Enterprise SDD: trust roadmap
+
+Status: initial foundation, not an enterprise certification.
+
+SpecJam has one enterprise-first operating model, not standard and enterprise
+profiles. Markdown remains a human-readable representation; the canonical
+machine-readable specification contract provides stable requirement IDs, requirement type, source,
+statement, acceptance criteria and a canonical SHA-256 fingerprint.
+
+```json
+{
+  "schema_version": 1,
+  "feature_id": "FEATURE-1",
+  "objective": "Prevent duplicate processing",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "kind": "functional",
+      "source": "STORY-1",
+      "statement": "Reject duplicate transaction identifiers",
+      "acceptance_criteria": ["Repeated identifier produces no second transaction"]
+    }
+  ]
+}
+```
+
+Run `python -m specjam.specification path/to/spec.json`.
+Exit 0 indicates structural validity; exit 1 indicates errors.
+The fingerprint identifies content, not author identity or approval.
+Structural validity does not establish business correctness or test coverage.
+The existing router is not yet enforcing this contract.
+
+## Planned increments
+
+1. Canonical specification model and structural validator (this PR).
+2. Mandatory fail-closed gates at all delivery entry points,
+   validated against actual content rather than agent assertions.
+3. Requirement-to-code/test traceability and verified evidence.
+4. Versioned specification registry and drift/impact checks.
+5. Authenticated human approvals bound to specification and commit digests.
+6. CI enforcement, threat model, least privilege and exception policy.
+7. Regression and adversarial benchmarks, audit export and operational guidance.
+
+Keep the pure routing engine independent of filesystem and model access.
+Do not treat untrusted agent output or arbitrary flags as approval.
+Do not introduce a permissive profile, strict-mode toggle, or bypass for mandatory controls.
+L0–L3 determines the depth of applicable engineering activities, never whether
+mandatory controls apply. Human approval requirements vary with risk and ownership.
+Existing workspaces must migrate their artifacts before entering governed delivery;
+missing or invalid required evidence blocks progression with actionable diagnostics.
+The initial foundation is a staged implementation, not a supported alternative mode.
+An enterprise readiness claim requires demonstrated enforcement, independent
+review, integration testing and organization-specific compliance assessment.
+
+## Architectural constraint: proportional delivery without document proliferation
+
+Use one canonical delivery flow for small and large features. Scale the depth of
+analysis, applicable reviewers, implementation increments and validation evidence
+by risk, uncertainty, scope and blast radius, not by a separate product profile.
+Retain the existing context/spec/design/build/validate artifact convention and
+conditional design. Do not introduce mandatory user-authored files for each
+quality gate, requirement, traceability link, approval, evidence item or increment.
+Prefer structured sections in existing artifacts and automatically derived metadata
+in existing managed runtime persistence. The canonical machine-readable contract is
+a logical model; JSON serialization is an interchange format, not a mandatory extra
+user-authored sidecar. Select and document a single source of truth before enforcing
+it; avoid independently editable duplicate specifications.
+
+Small low-risk changes must be able to complete the same flow with concise artifacts,
+a single build increment and targeted validation. Large or high-risk changes may
+require deeper analysis, applicable specialist review and multiple increments without
+changing the flow or proliferating mandatory document types. Risk may be high even
+for a one-line change. Mandatory integrity and evidence controls apply throughout.
+Do not require humans to copy data already available in Git, test reports or runtime
+state. Include acceptance tests for low-risk and high-risk features, unchanged
+mandatory artifact count, and failure of missing mandatory evidence.
