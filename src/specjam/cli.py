@@ -203,6 +203,7 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--artifact", action="append", default=[])
     route.add_argument("--flag", action="append", default=[])
     route.add_argument("--trail")
+    route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
     rws = commands.add_parser("rws", help="validate an RWSA contract")
@@ -381,7 +382,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "route":
         graph = load_graph(args.graph)
-        state = RouteState(args.stage, frozenset(args.artifact), _flags(args.flag))
+        artifacts = frozenset(args.artifact)
+        specification_text = None
+        if graph.id == "delivery":
+            # Delivery gates use actual files, never agent-supplied presence claims.
+            artifacts = frozenset()
+            if args.feature_dir is not None:
+                root = args.feature_dir.resolve()
+                names = {name for node in graph.nodes.values() for name in node.required_artifacts}
+                artifacts = frozenset(name for name in names
+                                      if (root / name).is_file()
+                                      and (root / name).resolve().parent == root)
+                if "02-spec.md" in artifacts:
+                    try:
+                        specification_text = (root / "02-spec.md").read_text(encoding="utf-8")
+                    except (OSError, UnicodeError):
+                        pass
+        state = RouteState(args.stage, artifacts, _flags(args.flag), specification_text)
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
             decision = record_route(trail_type(args.trail), args.run_id, graph, state)
