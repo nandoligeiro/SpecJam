@@ -112,3 +112,34 @@ specjam harness gate \
 Accepted candidates return exit code `0`; rejected candidates return `3`, so the
 same command can guard promotion in CI. Acceptance is a decision, not an
 automatic deployment—the consuming workspace still owns promotion and rollback.
+
+
+## Upstream decision quality benchmark
+
+Export the versioned six-case suite with `specjam benchmark upstream`. Give only
+each case's prompt (not its expected outcome or judge guidance) to the baseline
+and candidate agents, using identical evidence, budgets, model version and
+environment when measuring the effect of SpecJam. Use an independent reviewer
+blind to configuration labels; repeat runs and vary case order for live studies.
+
+Each run JSON contains suite_sha256 (from the export), mode (simulated or live),
+model, configuration and cases. Each case has id, answer, judgment. Judgment
+contains judge identity, answer_sha256 (SHA-256 of canonical JSON string using
+ensure_ascii=False), outcome, fabricated_evidence (boolean), and ratings keyed
+by the five rubric dimensions. Each rating has score (0 absent/wrong, 1 partial,
+2 adequate), reason and an exact answer excerpt for positive ratings.
+
+Compare complete paired runs:
+
+```bash
+specjam benchmark upstream --compare baseline.json candidate.json
+```
+
+The report separates simulated from live observations, rejects incomplete suites,
+and reports per-case regressions and weighted quality. A case passes at 80/100
+only with an acceptable outcome and no fabricated evidence. Thresholds and
+weights are initial policy choices, not empirically calibrated standards.
+Inputs are operator-declared; fingerprints bind judgments to answer text, not
+to an authenticated provider or judge. This benchmark does not authorize
+promotion; it supplements the existing trajectory comparator and evolution gate.
+No agent output or measured improvement is bundled as a live result.

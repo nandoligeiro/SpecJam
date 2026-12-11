@@ -375,6 +375,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     benchmark = commands.add_parser("benchmark", help="compare baseline and replay trajectories")
     benchmark_commands = benchmark.add_subparsers(dest="benchmark_command", required=True)
+    upstream = benchmark_commands.add_parser("upstream", help="export or compare the upstream decision suite")
+    upstream.add_argument("--compare", nargs=2, type=Path, metavar=("BASELINE", "CANDIDATE"))
     benchmark_compare = benchmark_commands.add_parser("compare")
     benchmark_compare.add_argument("--baseline-store", required=True)
     benchmark_compare.add_argument("--candidate-store", required=True)
@@ -769,6 +771,9 @@ def main(argv: list[str] | None = None) -> int:
             "diagnosis": report.to_dict(),
         })
         return 0 if outcome.status.value == "succeeded" else 4
+    if args.command == "benchmark" and args.benchmark_command == "upstream":
+        from .upstream_benchmark import main as upstream_main
+        return upstream_main(["--compare", *map(str, args.compare)] if args.compare else [])
     if args.command == "benchmark" and args.benchmark_command == "compare":
         report = BenchmarkComparator().compare(
             TrajectoryStore(args.baseline_store).all(),
