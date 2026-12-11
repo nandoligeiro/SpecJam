@@ -164,6 +164,10 @@ def route(graph: FlowGraph, state: RouteState) -> RouteDecision:
                 node.writer, True,
             )
 
+    if graph.id == "delivery" and state.assurance_error:
+        return RouteDecision(graph.id, node.id, None, node.agent, (), False, True,
+                             state.assurance_error, node.reviewers, node.writer, True)
+
     if node.id in graph.terminal_stages:
         return RouteDecision(graph.id, node.id, None, None, (), False, False, None, node.reviewers, node.writer, node.block_implementation)
 
