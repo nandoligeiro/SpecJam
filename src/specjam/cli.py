@@ -207,6 +207,12 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    approval = commands.add_parser("verify-approval", help="verify a signed Git specification")
+    approval.add_argument("--repository-root", type=Path, default=Path.cwd())
+    approval.add_argument("--feature-dir", type=Path, required=True)
+    approval.add_argument("--commit", required=True)
+    approval.add_argument("--signer", required=True)
+
     revision = commands.add_parser("revise-spec", help="explicitly revise the registered specification")
     revision.add_argument("--repository-root", type=Path, default=Path.cwd())
     revision.add_argument("--feature-dir", type=Path, required=True)
@@ -460,6 +466,14 @@ def main(argv: list[str] | None = None) -> int:
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "verify-approval":
+        from .approval import verify_approval
+        try:
+            _emit(verify_approval(args.repository_root, args.feature_dir, args.commit, args.signer))
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "revise-spec":
         from .baseline import revise_baseline
         try:
