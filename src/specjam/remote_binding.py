@@ -33,3 +33,30 @@ def require_remote_binding(metadata: Mapping[str, object],
     if verifier(binding) is not True:
         raise ValueError("remote baseline binding rejected")
     return binding
+
+
+def verify_local_checkout(root, binding: RemoteBinding, feature_dir: str) -> bool:
+    """Verify exact committed specification in a local checkout; not remote attestation."""
+    import subprocess
+    from pathlib import Path
+    from .specification import parse_markdown_spec, specification_digest
+    root = Path(root).resolve()
+    feature = (root / feature_dir).resolve()
+    if not feature.is_relative_to(root):
+        return False
+    try:
+        def git(*args):
+            return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                                  check=True, timeout=30).stdout.decode("utf-8").strip()
+        if git("rev-parse", "HEAD") != binding.commit:
+            return False
+        remote = git("remote", "get-url", "origin")
+        allowed = {f"https://github.com/{binding.repository}", f"https://github.com/{binding.repository}.git",
+                   f"git@github.com:{binding.repository}.git", f"ssh://git@github.com/{binding.repository}.git"}
+        if remote not in allowed:
+            return False
+        path = (feature / "02-spec.md").relative_to(root).as_posix()
+        committed = git("show", f"{binding.commit}:{path}")
+        return specification_digest(parse_markdown_spec(committed)) == binding.specification_sha256
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
