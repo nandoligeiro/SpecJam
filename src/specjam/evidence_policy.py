@@ -11,7 +11,7 @@ def documentation_only(paths: set[str]) -> bool:
         return False
     for value in paths:
         path = Path(value)
-        if path.is_absolute() or ".." in path.parts:
+        if not path.parts or path.is_absolute() or ".." in path.parts:
             return False
         if not ((path.parts[0] == "docs" and path.suffix.lower() in _DOC_SUFFIXES)
                 or (len(path.parts) == 1 and path.stem.lower() in _DOC_NAMES
@@ -25,3 +25,36 @@ def verify_document(path: Path) -> None:
         raw = handle.read(2_000_001)
     if len(raw) > 2_000_000 or not raw.decode("utf-8").strip() or b"\x00" in raw:
         raise ValueError("documentation evidence must be nonempty UTF-8 text")
+
+
+def changed_paths(root: Path, base: str) -> set[str]:
+    """Compare current workspace against a full Git commit, including untracked paths."""
+    import re
+    import subprocess
+    if not re.fullmatch(r"[0-9a-f]{40}", base):
+        raise ValueError("base commit must be a full Git SHA")
+    def git(*args):
+        result = subprocess.run(["git", "-C", str(root), *args], check=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+        return result.stdout
+    if Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve() != root.resolve():
+        raise ValueError("repository root must be the Git worktree root")
+    git("cat-file", "-e", base + "^{commit}")
+    raw = git("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", base, "--")
+    raw += git("ls-files", "--others", "--exclude-standard", "-z")
+    return {item.decode("utf-8") for item in raw.split(b"\x00") if item}
+
+
+def evidence_policy(root: Path, base: str | None, linked: set[str]) -> str:
+    """Fail conservative when change scope cannot be established."""
+    if base is None:
+        return "test"
+    import subprocess
+    try:
+        changes = changed_paths(root, base)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return "test"
+    # Do not ignore arbitrary paths, including untracked source files.
+    if documentation_only(changes) and documentation_only(linked) and changes <= linked:
+        return "documentation"
+    return "test"
