@@ -23,3 +23,7 @@ jobs:
         run: uv run --no-sources python -m unittest discover -s tests -p 'test_*.py'
       - name: Build distributions
         run: uv build --no-sources
+      - name: Smoke test installed wheel
+        run: uv run --isolated --no-project --with dist/*.whl tests/smoke_test.py
+      - name: Smoke test installed source distribution
+        run: uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py
