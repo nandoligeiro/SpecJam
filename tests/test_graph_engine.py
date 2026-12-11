@@ -76,14 +76,17 @@ class GraphEngineTests(unittest.TestCase):
         decision = route(graph, RouteState("spec", frozenset({"02-spec.md"}), specification_text=VALID_SPEC))
         self.assertEqual(len(decision.specification_sha256), 64)
 
-    def test_discovery_requires_epic_before_stories(self):
+    def test_discovery_requires_problem_content_before_investigation(self):
         graph = load_graph(GRAPH_DIR / "discovery-graph.json")
-        decision = route(graph, RouteState("epic"))
-        self.assertFalse(decision.may_advance)
-        self.assertEqual(decision.missing_artifacts, ("01-epic.md",))
-        ready = route(graph, RouteState("epic", frozenset({"01-epic.md"})))
+        decision = route(graph, RouteState("understand"))
+        self.assertTrue(decision.blocked)
+        self.assertEqual(decision.missing_artifacts, ("01-problem.md",))
+        artifacts = frozenset({"01-problem.md"})
+        self.assertTrue(route(graph, RouteState("understand", artifacts)).blocked)
+        problem = "## Purpose\nReduce delays\n## Problem\nQueue backlog\n## Affected parties\nCustomers\n## Expected outcome\nLower latency"
+        ready = route(graph, RouteState("understand", artifacts, discovery_artifacts={"01-problem.md": problem}))
         self.assertTrue(ready.may_advance)
-        self.assertEqual(ready.next_stage, "stories")
+        self.assertEqual(ready.next_stage, "investigate")
         self.assertEqual(ready.reviewers, ("domain",))
 
     def test_postmortem_requires_root_cause_before_actions(self):
