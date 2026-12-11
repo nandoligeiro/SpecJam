@@ -46,8 +46,8 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((work / "05-validate.md").exists())
 
             discovery = scaffold_flow(target, "discovery", "discovery-demo")
-            self.assertTrue((discovery / "01-epic.md").exists())
-            self.assertTrue((discovery / "03-mapping.md").exists())
+            self.assertTrue((discovery / "01-problem.md").exists())
+            self.assertTrue((discovery / "03-decision.md").exists())
 
             postmortem = scaffold_flow(target, "postmortem", "postmortem-demo")
             self.assertTrue((postmortem / "02-root-cause.md").exists())
