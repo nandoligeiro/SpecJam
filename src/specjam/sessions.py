@@ -167,10 +167,13 @@ class SessionManager:
         self,
         harnesses: Mapping[str, ExecutionHarness] | None = None,
         events: SessionEventSink | None = None,
+        *,
+        repository_root: str | Path | None = None,
     ):
         self._harnesses = dict(harnesses or {})
         self._records: dict[str, SessionRecord] = {}
         self._events = events
+        self.repository_root = Path(repository_root or Path.cwd()).resolve()
 
     def register_harness(self, name: str, harness: ExecutionHarness) -> None:
         if not name.strip():
@@ -197,6 +200,8 @@ class SessionManager:
             harness = self._harnesses[record.request.policy.harness]
         except KeyError as exc:
             raise KeyError(f"unknown execution harness: {record.request.policy.harness}") from exc
+        from .execution_authorization import authorize_registered_build
+        authorize_registered_build(dict(record.request.metadata), self.repository_root)
         external_id = harness.start(record.request)
         updated = replace(record, status=SessionStatus.RUNNING, harness_session_id=external_id, attempt=record.attempt + 1)
         self._records[session_id] = updated

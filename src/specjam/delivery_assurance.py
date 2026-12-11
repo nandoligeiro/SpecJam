@@ -55,7 +55,7 @@ def _file_digest(root: Path, relative: str) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def assess_delivery(spec: str, build: str, validation: str | None, root: Path) -> dict:
+def assess_delivery(spec: str, build: str, validation: str | None, root: Path, *, require_test_outcomes: bool = False) -> dict:
     """Check trace coverage, specification drift and evidence file integrity.
 
     A pass proves declared links and byte-level integrity, not that tests ran,
@@ -82,14 +82,21 @@ def assess_delivery(spec: str, build: str, validation: str | None, root: Path) -
         validation_digest, evidence = _records(validation, "## Verification evidence", 3)
         if validation_digest != digest:
             raise ValueError("specification drift: VALIDATE references a different contract")
+        passing: set[str] = set()
         for identifier, path, expected in evidence:
             if identifier not in required:
                 raise ValueError(f"unknown requirement: {identifier}")
             if not _HASH.fullmatch(expected) or _file_digest(root, path) != expected:
                 raise ValueError(f"validation evidence drift: {path}")
             verified.add(identifier)
+            if require_test_outcomes and Path(path).suffix.lower() == ".xml":
+                from .test_outcomes import verify_junit
+                verify_junit((root / path).resolve())
+                passing.add(identifier)
         if required - verified:
             raise ValueError("missing validation evidence: " + ", ".join(sorted(required - verified)))
+        if require_test_outcomes and required - passing:
+            raise ValueError("missing passing JUnit evidence: " + ", ".join(sorted(required - passing)))
     return {"specification_sha256": digest, "requirements": sorted(required),
             "linked_requirements": sorted(linked), "evidence_linked_requirements": sorted(verified)}
 

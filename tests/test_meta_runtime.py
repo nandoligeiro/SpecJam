@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from specjam.baseline import baseline
 from pathlib import Path
 
 from specjam.graph_engine import load_graph
@@ -15,6 +17,21 @@ GRAPH_DIR = Path(__file__).parents[1] / "src/specjam/payload/workspace/graphs"
 
 
 class MetaHarnessRuntimeTests(unittest.TestCase):
+    def _governed_sessions(self, harness):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        feature = root / "feature"
+        feature.mkdir()
+        (feature / "01-context.md").write_text("Context", encoding="utf-8")
+        (feature / "02-spec.md").write_text(
+            "# FEATURE-1\n## Objective\nAvoid duplicates\n## REQ-001 — Reject duplicates\n"
+            "Kind: functional\nSource: STORY-1\nAcceptance criteria:\n- No duplicate event\n",
+            encoding="utf-8",
+        )
+        baseline(root, feature, register=True)
+        return SessionManager({"default": harness}, repository_root=root)
+
     def test_executes_planned_increment_and_returns_automatic_diagnosis(self):
         class NormalizedHarness:
             def start(self, request):
@@ -33,12 +50,13 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
                     exit_code=1, summary="contract tests failed",
                 )
 
-        sessions = SessionManager({"default": NormalizedHarness()})
+        sessions = self._governed_sessions(NormalizedHarness())
         provider = InMemorySkillProvider({("learning-domain-driven-design", "latest"): "# DDD"})
         runtime = MetaHarnessRuntime(sessions, SkillResolver({"ligeiro-mindware": provider}))
         plan = runtime.plan_increment(
             load_graph(GRAPH_DIR / "delivery-graph.json"),
             "build", "run-exec", "inc-1", "Build API",
+            feature_dir="feature", design_required=False,
         )
         executed = runtime.execute_increment(
             plan.implementation.session_id, poll_interval_seconds=0.01,
@@ -154,7 +172,7 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
                 embedding=(1, 0, 0), source_ref="trail://old", run_id="old",
                 graph_id="delivery", project="cards", repository="org/cards-api",
             ))
-            sessions = SessionManager({"default": FakeHarness()})
+            sessions = self._governed_sessions(FakeHarness())
             provider = InMemorySkillProvider({("learning-domain-driven-design", "latest"): "# DDD"})
             runtime = MetaHarnessRuntime(
                 sessions, SkillResolver({"ligeiro-mindware": provider}),
@@ -163,6 +181,7 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
             plan = runtime.plan_increment(
                 load_graph(GRAPH_DIR / "delivery-graph.json"), "build", "new", "inc-1", "Retry API",
                 project="cards", repository="org/cards-api",
+                feature_dir="feature", design_required=False,
             )
             sessions.start(plan.implementation.session_id)
             completion = runtime.complete_increment(
@@ -194,7 +213,7 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as directory:
             memory = SQLiteVectorMemory(Path(directory) / "memory.db", dimensions=3)
-            sessions = SessionManager({"default": FakeHarness()})
+            sessions = self._governed_sessions(FakeHarness())
             provider = InMemorySkillProvider({("learning-domain-driven-design", "latest"): "# DDD"})
             runtime = MetaHarnessRuntime(
                 sessions,
@@ -205,6 +224,7 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
             )
             plan = runtime.plan_increment(
                 load_graph(GRAPH_DIR / "delivery-graph.json"), "build", "run-1", "inc-1", "Build API",
+                feature_dir="feature", design_required=False,
             )
             sessions.start(plan.implementation.session_id)
             completion = runtime.complete_increment(
@@ -230,11 +250,12 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
             def cancel(self, harness_session_id):
                 return None
 
-        sessions = SessionManager({"default": FakeHarness()})
+        sessions = self._governed_sessions(FakeHarness())
         provider = InMemorySkillProvider({("learning-domain-driven-design", "latest"): "# DDD"})
         runtime = MetaHarnessRuntime(sessions, SkillResolver({"ligeiro-mindware": provider}))
         plan = runtime.plan_increment(
             load_graph(GRAPH_DIR / "delivery-graph.json"), "build", "run-1", "inc-1", "Build API",
+            feature_dir="feature", design_required=False,
         )
         sessions.start(plan.implementation.session_id)
         completion = runtime.complete_increment(
@@ -255,11 +276,12 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
             def cancel(self, harness_session_id):
                 return None
 
-        sessions = SessionManager({"default": FakeHarness()})
+        sessions = self._governed_sessions(FakeHarness())
         provider = InMemorySkillProvider({("learning-domain-driven-design", "latest"): "# DDD"})
         runtime = MetaHarnessRuntime(sessions, SkillResolver({"ligeiro-mindware": provider}))
         plan = runtime.plan_increment(
             load_graph(GRAPH_DIR / "delivery-graph.json"), "build", "run-1", "inc-1", "Build API",
+            feature_dir="feature", design_required=False,
         )
         sessions.start(plan.implementation.session_id)
         with self.assertRaisesRegex(ValueError, "configured learning loop"):

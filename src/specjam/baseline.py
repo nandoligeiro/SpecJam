@@ -32,3 +32,40 @@ def baseline(root: Path, feature: Path, *, register: bool = False) -> str:
         if row is None or row[0] != digest:
             raise ValueError("specification differs from registered baseline")
     return digest
+
+
+def revise_baseline(root: Path, feature: Path, expected: str, reason: str) -> dict:
+    """Explicit compare-and-swap revision; local audit, not authenticated approval."""
+    from datetime import datetime, timezone
+    if not reason.strip():
+        raise ValueError("revision reason is required")
+    root, feature = root.resolve(), feature.resolve()
+    if not feature.is_relative_to(root):
+        raise ValueError("feature must be inside repository")
+    spec = feature / "02-spec.md"
+    if spec.is_symlink() or not spec.is_file():
+        raise ValueError("specification must be a regular artifact")
+    document = parse_markdown_spec(spec.read_text(encoding="utf-8"))
+    digest = specification_digest(document)
+    key = feature.relative_to(root).as_posix()
+    db = root / ".specjam" / "runs" / "baselines.sqlite3"
+    if not db.is_file():
+        raise ValueError("no registered specification baseline")
+    with sqlite3.connect(db) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute("SELECT digest, document FROM baseline WHERE feature = ?", (key,)).fetchone()
+        if row is None or row[0] != expected:
+            raise ValueError("baseline revision conflict")
+        previous = json.loads(row[1])
+        if specification_digest(previous) != expected:
+            raise ValueError("stored baseline integrity failure")
+        if previous["feature_id"] != document["feature_id"]:
+            raise ValueError("feature identity cannot change")
+        if digest == expected:
+            raise ValueError("specification is unchanged")
+        connection.execute("CREATE TABLE IF NOT EXISTS revisions (feature TEXT, old_digest TEXT, new_digest TEXT, old_document TEXT, reason TEXT, recorded_at TEXT)")
+        connection.execute("INSERT INTO revisions VALUES (?, ?, ?, ?, ?, ?)",
+                           (key, expected, digest, row[1], reason.strip(), datetime.now(timezone.utc).isoformat()))
+        connection.execute("UPDATE baseline SET digest = ?, document = ? WHERE feature = ?",
+                           (digest, json.dumps(document, sort_keys=True), key))
+    return {"previous_sha256": expected, "specification_sha256": digest, "revalidation_required": True}
