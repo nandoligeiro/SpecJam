@@ -113,3 +113,23 @@ using the existing trail option. No new per-feature files are required.
 This protects routing, not direct execution of arbitrary external coding agents.
 Execution authorization, mandatory audit persistence, authenticated approvals,
 semantic checks and commit-bound evidence are separate follow-up work.
+
+## Traceability, evidence integrity and drift
+
+The CLI checks BUILD and VALIDATE transitions using existing Markdown files.
+In 04-build.md include a Specification SHA256 line with the canonical spec hash,
+then a section named Traceability (level two) with one bullet per link:
+
+    - REQ-001 | src/example.py | <64 lowercase hex SHA256>
+
+In 05-validate.md use the same specification fingerprint and a level-two
+Verification evidence section with requirement ID, repository-relative evidence
+file and SHA256 in the same format. All requirements must be linked. The CLI
+recomputes file hashes; missing or changed evidence blocks the transition.
+Use --repository-root to select the repository root (defaults to current directory).
+No additional SpecJam-authored feature artifacts are required. Existing test reports
+may be referenced. This verifies declared link coverage and byte integrity only;
+it does not independently verify test execution, outcomes, semantic coverage or
+commit identity. Direct routing API and executor authorization are not yet complete
+assurance boundaries. Automated generation of links/hashes, mandatory audit storage
+and authenticated baselines remain follow-up work.

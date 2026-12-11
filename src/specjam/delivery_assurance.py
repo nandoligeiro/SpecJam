@@ -1,0 +1,94 @@
+"""Delivery assurance over existing Markdown artifacts and repository evidence."""
+from __future__ import annotations
+
+import hashlib
+import re
+from pathlib import Path
+
+from .specification import parse_markdown_spec, specification_digest
+
+_HASH = re.compile(r"[0-9a-f]{64}")
+_ID = re.compile(r"REQ-[0-9]{3,}")
+
+
+def _records(text: str, heading: str, width: int) -> tuple[str, list[list[str]]]:
+    """Parse a single explicit machine-readable section; ignore narrative outside it."""
+    digest = None
+    active = False
+    found = False
+    rows: list[list[str]] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("Specification SHA256:"):
+            if digest is not None:
+                raise ValueError("duplicate specification fingerprint")
+            digest = line.partition(":")[2].strip()
+        if line.startswith("## "):
+            active = line == heading
+            if active:
+                if found:
+                    raise ValueError(f"duplicate {heading}")
+                found = True
+            continue
+        if active and line:
+            if not line.startswith("- "):
+                raise ValueError(f"invalid record in {heading}")
+            fields = [field.strip() for field in line[2:].split(" | ")]
+            if len(fields) != width or not all(fields):
+                raise ValueError(f"invalid record in {heading}")
+            rows.append(fields)
+    if digest is None or not _HASH.fullmatch(digest):
+        raise ValueError("missing or invalid specification fingerprint")
+    if not found or not rows:
+        raise ValueError(f"missing records in {heading}")
+    return digest, rows
+
+
+def _file_digest(root: Path, relative: str) -> str:
+    path = Path(relative)
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError("evidence path must be repository-relative")
+    target = (root / path).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        raise ValueError(f"evidence file unavailable: {relative}")
+    with target.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def assess_delivery(spec: str, build: str, validation: str | None, root: Path) -> dict:
+    """Check trace coverage, specification drift and evidence file integrity.
+
+    A pass proves declared links and byte-level integrity, not that tests ran,
+    passed, or semantically satisfy the requirement.
+    """
+    root = root.resolve()
+    document = parse_markdown_spec(spec)
+    digest = specification_digest(document)
+    required = {row["id"] for row in document["requirements"]}
+    build_digest, links = _records(build, "## Traceability", 3)
+    if build_digest != digest:
+        raise ValueError("specification drift: BUILD references a different contract")
+    linked: dict[str, set[str]] = {}
+    for identifier, path, expected in links:
+        if identifier not in required or not _ID.fullmatch(identifier):
+            raise ValueError(f"unknown requirement: {identifier}")
+        if not _HASH.fullmatch(expected) or _file_digest(root, path) != expected:
+            raise ValueError(f"implementation evidence drift: {path}")
+        linked.setdefault(identifier, set()).add(path)
+    if required - linked.keys():
+        raise ValueError("missing implementation links: " + ", ".join(sorted(required - linked.keys())))
+    verified: set[str] = set()
+    if validation is not None:
+        validation_digest, evidence = _records(validation, "## Verification evidence", 3)
+        if validation_digest != digest:
+            raise ValueError("specification drift: VALIDATE references a different contract")
+        for identifier, path, expected in evidence:
+            if identifier not in required:
+                raise ValueError(f"unknown requirement: {identifier}")
+            if not _HASH.fullmatch(expected) or _file_digest(root, path) != expected:
+                raise ValueError(f"validation evidence drift: {path}")
+            verified.add(identifier)
+        if required - verified:
+            raise ValueError("missing validation evidence: " + ", ".join(sorted(required - verified)))
+    return {"specification_sha256": digest, "requirements": sorted(required),
+            "linked_requirements": sorted(linked), "evidence_linked_requirements": sorted(verified)}

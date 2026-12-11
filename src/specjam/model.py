@@ -123,6 +123,7 @@ class RouteState:
     artifacts: frozenset[str] = frozenset()
     flags: Mapping[str, bool] = field(default_factory=dict)
     specification_text: str | None = None
+    assurance_error: str | None = None
 
 
 @dataclass(frozen=True)
