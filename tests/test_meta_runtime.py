@@ -17,6 +17,23 @@ GRAPH_DIR = Path(__file__).parents[1] / "src/specjam/payload/workspace/graphs"
 
 
 class MetaHarnessRuntimeTests(unittest.TestCase):
+    def test_discovery_loads_reasoning_contract_for_writer_and_reviewers(self):
+        from specjam.skills import FilesystemSkillProvider
+        provider = FilesystemSkillProvider("workspace", GRAPH_DIR.parent / "skills")
+        runtime = MetaHarnessRuntime(SessionManager(), SkillResolver({"workspace": provider}))
+        graph = load_graph(GRAPH_DIR / "discovery-graph.json")
+        for stage, check in (("understand", "problem-framing"),
+                             ("investigate", "competing-hypotheses"),
+                             ("decide", "alternative-comparison")):
+            plan = runtime.plan_increment(graph, stage, "upstream", stage, "Improve customer experience")
+            self.assertIn(check, plan.harness.evaluation_checks)
+            self.assertEqual(plan.skills[0].reference.canonical, "workspace/specjam-flow@upstream-v1")
+            self.assertIn("Upstream reasoning contract", plan.skills[0].content)
+            for session in (plan.implementation, *plan.reviewers):
+                self.assertTrue(any("Upstream reasoning contract" in item.content
+                                    for item in session.request.context_items))
+            self.assertTrue(all(item.request.policy.read_only for item in plan.reviewers))
+
     def _governed_sessions(self, harness):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
