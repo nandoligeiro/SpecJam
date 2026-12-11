@@ -418,9 +418,8 @@ def main(argv: list[str] | None = None) -> int:
                     args.repository_root,
                 )
             except (OSError, ValueError, UnicodeError, RecursionError) as exc:
-                decision = replace(decision, next_stage=None, next_agent=graph.nodes[args.stage].agent,
-                                   may_advance=False, blocked=True, implementation_blocked=True,
-                                   blocking_reason=f"Delivery assurance: {exc}")
+                state = replace(state, assurance_error=f"Delivery assurance: {exc}")
+                decision = route(graph, state)
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
