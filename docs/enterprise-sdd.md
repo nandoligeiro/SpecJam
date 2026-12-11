@@ -241,3 +241,16 @@ Before release: verify CI, run actual small documentation and multi-increment
 code features, assess elapsed time and manual steps, exercise real agent dispatch,
 review threat model and approval trust boundaries, support consumer CI and
 non-JUnit infrastructure evidence. Keep the existing artifact count unchanged.
+
+## Unified Delivery consolidation
+
+L0 is reserved for recognizable read-only intent; bounded changes use L1 Delivery,
+ordinary features L2 Delivery, and critical or ambiguous work L3 Discovery then
+Delivery. Classification is heuristic and not an authorization boundary. An explicit
+Delivery graph always uses staged planning for L1/L2 and hierarchical planning for L3.
+The scaffold uses exclusive creation and never rewrites existing feature artifacts.
+The conditional design artifact is materialized with --design-required, giving
+four initial Markdown files for ordinary work and five for design-required work.
+Acceptance fixtures exercise a real local Git documentation change and the
+conditional design gate. They are not live agent benchmarks. Remote dispatch,
+trusted approval provisioning and authenticated test evidence remain release risks.
