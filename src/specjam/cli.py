@@ -428,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.feature_dir is None:
                 _emit({"error": "Delivery requires --feature-dir for governed audit"})
                 return 2
-            args.trail = str(args.feature_dir.resolve() / ".." / ".." / "runs" / "delivery.jsonl")
+            args.trail = str(args.repository_root.resolve() / ".specjam" / "runs" / "delivery.jsonl")
         if args.trail:
             trail_type = __import__("specjam.graph_engine", fromlist=["TrailStore"]).TrailStore
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
