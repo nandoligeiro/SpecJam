@@ -181,3 +181,19 @@ DTD/entity declarations and oversized files. It is a standalone check, not yet
 required by the VALIDATE gate, and cannot prove the report was produced by a
 trusted test runner or corresponds to a particular commit.
 No new human-authored feature artifacts are introduced.
+
+## Controlled evolution and runtime checks
+
+Use `specjam revise-spec --feature-dir <feature> --expected <old-sha256> --reason <reason>`
+after editing the canonical Markdown. The revision uses an atomic compare-and-swap,
+retains the previous document and requires revalidation. This is a local revision
+operation, not authenticated human approval. Stale BUILD/VALIDATE fingerprints block.
+Delivery CLI VALIDATE requires passing JUnit XML evidence linked to each requirement.
+Reports may be shared between requirements; the links do not prove semantic coverage
+or independently establish report provenance. JUnit is the initial supported format;
+other evidence formats and non-code validation require a future generalized verifier.
+SessionManager checks declared BUILD requests before dispatch. Runtime callers can
+provide feature_dir and design_required when planning an increment; repository_root
+is configured on SessionManager. Undeclared requests and adapters invoked outside
+managed boundaries are not covered. Remote BUILD remains blocked pending binding.
+No new mandatory human-authored artifacts are introduced.
