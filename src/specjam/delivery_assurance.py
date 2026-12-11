@@ -55,7 +55,7 @@ def _file_digest(root: Path, relative: str) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def assess_delivery(spec: str, build: str, validation: str | None, root: Path, *, require_test_outcomes: bool = False) -> dict:
+def assess_delivery(spec: str, build: str, validation: str | None, root: Path, *, require_test_outcomes: bool = False, base_commit: str | None = None) -> dict:
     """Check trace coverage, specification drift and evidence file integrity.
 
     A pass proves declared links and byte-level integrity, not that tests ran,
@@ -77,6 +77,8 @@ def assess_delivery(spec: str, build: str, validation: str | None, root: Path, *
         linked.setdefault(identifier, set()).add(path)
     if required - linked.keys():
         raise ValueError("missing implementation links: " + ", ".join(sorted(required - linked.keys())))
+    from .evidence_policy import evidence_policy, verify_document
+    policy = evidence_policy(root, base_commit, set().union(*linked.values()))
     verified: set[str] = set()
     if validation is not None:
         validation_digest, evidence = _records(validation, "## Verification evidence", 3)
@@ -93,12 +95,15 @@ def assess_delivery(spec: str, build: str, validation: str | None, root: Path, *
                 from .test_outcomes import verify_junit
                 verify_junit((root / path).resolve())
                 passing.add(identifier)
+            elif require_test_outcomes and policy == "documentation" and path in linked[identifier]:
+                verify_document((root / path).resolve())
+                passing.add(identifier)
         if required - verified:
             raise ValueError("missing validation evidence: " + ", ".join(sorted(required - verified)))
         if require_test_outcomes and required - passing:
-            raise ValueError("missing passing JUnit evidence: " + ", ".join(sorted(required - passing)))
+            raise ValueError("missing passing policy-compatible evidence: " + ", ".join(sorted(required - passing)))
     return {"specification_sha256": digest, "requirements": sorted(required),
-            "linked_requirements": sorted(linked), "evidence_linked_requirements": sorted(verified)}
+            "linked_requirements": sorted(linked), "evidence_linked_requirements": sorted(verified), "evidence_policy": policy}
 
 
 def collect_links(spec: str, links: dict[str, list[str]], root: Path, *, validation: bool = False) -> str:
