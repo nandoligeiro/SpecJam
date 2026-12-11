@@ -283,6 +283,8 @@ class CommandExecutionHarness:
         self._completed: dict[str, ExecutionOutcome] = {}
 
     def start(self, request: SessionRequest) -> str:
+        from .execution_authorization import authorize_registered_build
+        authorize_registered_build(dict(request.metadata), self.workdir)
         execution_id = _execution_id(self.name, request)
         run_dir = self.state_dir / execution_id
         run_dir.mkdir(parents=True, exist_ok=False)
@@ -452,6 +454,8 @@ class DevinExecutionHarness:
         return f"{self.base_url}/{self.organization_id}/sessions"
 
     def start(self, request: SessionRequest) -> str:
+        if request.metadata.get("graph") == "delivery" and request.metadata.get("stage") == "build":
+            raise ValueError("remote Delivery BUILD requires a trusted remote baseline binding")
         payload: dict[str, object] = {"prompt": render_execution_prompt(request)}
         if self.create_as_user_id:
             payload["create_as_user_id"] = self.create_as_user_id
