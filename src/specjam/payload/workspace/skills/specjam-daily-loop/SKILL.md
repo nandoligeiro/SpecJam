@@ -1,6 +1,6 @@
 ---
 name: specjam-daily-loop
-description: Classify daily engineering work into L0-L3 and capture context, decisions, evidence, and blockers with proportional effort. Use for lookups, small bounded changes, and triage before choosing a full delivery flow.
+description: Classify daily engineering work into L0-L3 and capture context, decisions, evidence, and blockers with proportional effort. Use for read-only lookups and triage before routing all implementation work to Delivery.
 license: Apache-2.0
 metadata:
   specjam_version: "0.0.1"
@@ -17,14 +17,14 @@ Activate at the natural-language entry point. Use L0 for lookup and explanation,
 
 1. Capture the request and available evidence.
 2. Classify effort as L0–L3.
-3. Keep L0/L1 in the daily record; hand L2/L3 to the Delivery flow.
+3. Keep only read-only L0 in the daily loop. Route L1/L2 changes to Delivery and L3 to Discovery followed by Delivery.
 4. Record the result, decision, evidence, and blockers.
 5. Ask before posting to an external worklog or tracker.
 
 ## Semantics
 
 - Proportional effort is a quality control, not permission to skip a critical gate.
-- L0 does not require a specification; L3 does.
+- L0 does not require a specification. All repository changes use Delivery gates; depth varies by risk.
 - Work context remains local unless aggregation is explicitly opted in.
 
 ## Attachments
