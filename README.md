@@ -1,8 +1,10 @@
 # SpecJam
 
+**From problem understanding to governed delivery.**
+
 SpecJam is an installable, harness-neutral engineering meta-harness. It turns a natural-language request into a durable, auditable flow and coordinates isolated execution sessions instead of allowing an agent to jump directly from ambiguity to implementation.
 
-The first release combines three ideas:
+Its core capabilities are:
 
 - **Flow graphs**: declarative stages, artifact gates, conditional routing, bounded reviewers, and a pure routing function.
 - **RWSA skills**: Routing, Workflow, Semantics, and Attachments as an executable contract for reusable agent capabilities.
@@ -112,6 +114,39 @@ SpecJam keeps each flow explicit and data-driven:
 The daily engineering loop is a supporting classification mechanism, not a fourth flow graph. Only read-only L0 requests stay outside Delivery; L1/L2 changes use the same gates and L3 starts with Discovery. Scaffold is non-destructive; use `--design-required` to materialize the conditional design artifact.
 
 The three graphs are `graphs/discovery-graph.json`, `graphs/delivery-graph.json`, and `graphs/postmortem-graph.json`; organizations can add or replace graphs without changing the routing engine.
+
+## Start with intent, not paperwork
+
+In an installed repository, ask your coding agent:
+
+> Use SpecJam to investigate why requests are slow. Establish the problem and
+> evidence, challenge the proposed solutions, and recommend whether to stop,
+> investigate further, or deliver. Do not implement until the decision is reviewed.
+
+Discovery uses three Markdown artifacts: problem, investigation and decision.
+The agent runs the installed graph gates against their actual content. A
+recorded deliver decision enables `specjam handoff` to create a fingerprinted
+Delivery context. Direct Delivery remains appropriate for bounded changes.
+Delivery uses four artifacts, with a fifth only when design is needed.
+The engineer reviews decisions; the agent handles scaffolding, routing and
+evidence collection. Existing work is preserved by scaffolding.
+
+For an existing installation, run `specjam update` and `specjam verify`.
+Resolve locally modified managed files explicitly; do not overwrite authored
+work. Legacy Epic/Story/Mapping artifacts are not automatically converted:
+review their contents against the new problem-centric contract before resuming.
+
+See [Enterprise SDD](docs/enterprise-sdd.md) and
+[Harness evolution and upstream experiments](docs/harness-evolution.md).
+
+### Assurance boundaries
+
+Structural gates, local fingerprints and evidence links help detect drift.
+They do not prove semantic correctness, authenticated human approval, or
+provider-attested execution. Signed approval is enforced when configured.
+Remote governed BUILD remains blocked pending trusted remote binding.
+The upstream experiment measures prompt-level effects; live comparative
+results and full workflow efficacy have not yet been established.
 
 ## Meta-harness runtime
 
