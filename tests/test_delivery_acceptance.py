@@ -62,3 +62,51 @@ class DeliveryAcceptanceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 require_remote_binding(metadata, verifier)
         self.assertEqual(require_remote_binding(metadata, lambda binding: binding.repository == "org/repo").commit, "a"*40)
+
+
+    def test_small_documentation_delivery_and_complex_design_use_same_gate(self):
+        import subprocess
+        from specjam.installer import install, scaffold_flow
+        from specjam.classification import classify_request
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"SPECJAM_TRUSTED_SIGNER": "", "SPECJAM_APPROVAL_COMMIT": ""}):
+            root = Path(directory)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", directory, *args]).decode().strip()
+            git("init")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "commit.gpgsign", "false")
+            install(root)
+            (root / "README.md").write_text("Old", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-m", "initial")
+            feature = scaffold_flow(root, "delivery", "small")
+            self.assertEqual(classify_request("Fix README typo").flow, "delivery")
+            self.assertEqual(len(list(feature.glob("*.md"))), 4)
+            (feature / "01-context.md").write_text("Fix the documentation", encoding="utf-8")
+            (feature / "02-spec.md").write_text(SPEC, encoding="utf-8")
+            def route(stage, feature, *flags):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    return main(["route", "--graph", str(GRAPH), "--stage", stage,
+                                 "--feature-dir", str(feature), "--repository-root", str(root), *flags])
+            self.assertEqual(route("context", feature), 0)
+            self.assertEqual(route("spec", feature), 0)
+            (root / "README.md").write_text("Corrected documentation", encoding="utf-8")
+            (feature / "04-build.md").write_text(collect_links(SPEC, {"REQ-001": ["README.md"]}, root), encoding="utf-8")
+            (feature / "05-validate.md").write_text(collect_links(SPEC, {"REQ-001": ["README.md"]}, root, validation=True), encoding="utf-8")
+            self.assertEqual(route("build", feature), 0)
+            self.assertEqual(route("validate", feature), 0)
+            (root / "unexpected.py").write_text("code", encoding="utf-8")
+            self.assertEqual(route("validate", feature), 2)
+            complex_feature = scaffold_flow(root, "delivery", "complex", design_required=True)
+            self.assertEqual(len(list(complex_feature.glob("*.md"))), 5)
+            self.assertEqual(classify_request("Migrate payment architecture").flow, "discovery")
+            (complex_feature / "01-context.md").write_text("Complex context", encoding="utf-8")
+            (complex_feature / "02-spec.md").write_text(SPEC.replace("FEATURE-1", "FEATURE-2"), encoding="utf-8")
+            self.assertEqual(route("context", complex_feature), 0)
+            self.assertEqual(route("spec", complex_feature, "--flag", "design_required=true"), 0)
+            (complex_feature / "03-design.md").unlink()
+            self.assertEqual(route("design", complex_feature), 2)
+            scaffold_flow(root, "delivery", "complex", design_required=True)
+            (complex_feature / "03-design.md").write_text("Design decision", encoding="utf-8")
+            self.assertEqual(route("design", complex_feature), 0)

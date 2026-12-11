@@ -106,10 +106,10 @@ The route function never writes files, invokes tools, or calls a model. Persiste
 SpecJam keeps each flow explicit and data-driven:
 
 - **Discovery** turns uncertainty into a problem statement, evidence, options, and a decision.
-- **Delivery** runs SDD: `SPEC → DESIGN? → BUILD → VALIDATE`.
+- **Delivery** runs SDD: `CONTEXT → SPEC → DESIGN? → BUILD → VALIDATE`.
 - **Postmortem** turns an incident record into root cause, actions, and follow-up.
 
-The daily engineering loop is a supporting L0–L3 classification mechanism, not a fourth flow graph.
+The daily engineering loop is a supporting classification mechanism, not a fourth flow graph. Only read-only L0 requests stay outside Delivery; L1/L2 changes use the same gates and L3 starts with Discovery. Scaffold is non-destructive; use `--design-required` to materialize the conditional design artifact.
 
 The three graphs are `graphs/discovery-graph.json`, `graphs/delivery-graph.json`, and `graphs/postmortem-graph.json`; organizations can add or replace graphs without changing the routing engine.
 

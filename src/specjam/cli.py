@@ -243,6 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
     scaffold.add_argument("--target", default=".")
     scaffold.add_argument("--flow", required=True, choices=("discovery", "delivery", "postmortem"))
     scaffold.add_argument("--slug", required=True)
+    scaffold.add_argument("--design-required", action="store_true", help="materialize the conditional design artifact")
 
     skills = commands.add_parser("skills", help="discover and pin external skill providers")
     skill_commands = skills.add_subparsers(dest="skills_command", required=True)
@@ -522,7 +523,7 @@ def main(argv: list[str] | None = None) -> int:
         _emit({"valid": True, "skill": profile.routing.name, "workflow_steps": len(profile.workflow)})
         return 0
     if args.command == "flow" and args.flow_command == "scaffold":
-        path = scaffold_flow(args.target, args.flow, args.slug)
+        path = scaffold_flow(args.target, args.flow, args.slug, design_required=args.design_required)
         _emit({"flow": args.flow, "path": str(path)})
         return 0
     if args.command == "skills":

@@ -3,10 +3,10 @@
   "workflow": [
     {"id": "capture", "objective": "Record the request", "action": "Capture context and evidence", "verify": "The request is durable", "next": ["classify"]},
     {"id": "classify", "objective": "Choose effort", "action": "Assign L0-L3", "verify": "The level and next flow are explicit", "next": ["route"]},
-    {"id": "route", "objective": "Keep ceremony proportional", "action": "Use daily for L0/L1 and delivery for L2/L3", "verify": "Critical work cannot bypass delivery", "next": ["record"]},
+    {"id": "route", "objective": "Keep ceremony proportional", "action": "Use daily only for read-only L0, delivery for L1/L2, discovery then delivery for L3", "verify": "No repository change bypasses delivery", "next": ["record"]},
     {"id": "record", "objective": "Leave durable context", "action": "Write result, decisions, evidence, and blockers", "verify": "An auditable daily record exists", "next": []}
   ],
-  "semantics": {"invariants": ["L3 requires delivery", "external posting needs human confirmation"], "decisions": ["classification remains deterministic and overrideable with explicit signals"], "safety_rules": ["keep run context local by default"], "rollback": ["reopen as delivery when risk increases"]},
+  "semantics": {"invariants": ["All repository changes require delivery", "external posting needs human confirmation"], "decisions": ["classification remains deterministic and overrideable with explicit signals"], "safety_rules": ["keep run context local by default"], "rollback": ["reopen as delivery when risk increases"]},
   "attachments": [{"id": "classification", "kind": "resource", "path": "src/specjam/classification.py", "required": true, "scope": "skill"}],
   "outputs": ["classification", "daily record", "handoff when required"]
 }

@@ -262,7 +262,7 @@ def inspect_installation(target: str | Path = ".") -> dict[str, Any]:
     return {"target": str(root), "lock": lock, "verification": report.to_dict()}
 
 
-def scaffold_flow(target: str | Path, flow: str, slug: str) -> Path:
+def scaffold_flow(target: str | Path, flow: str, slug: str, *, design_required: bool = False) -> Path:
     if not slug or Path(slug).name != slug or slug in {".", ".."}:
         raise ValueError("slug must be a single safe directory name")
     if flow not in FLOW_GRAPH_FILES:
@@ -273,8 +273,20 @@ def scaffold_flow(target: str | Path, flow: str, slug: str) -> Path:
         raise FileNotFoundError(f"installed graph not found: {graph_path}")
     load_graph(graph_path)
     work = root / MANAGED_ROOT / "work" / slug
+    if work.resolve() != work or not work.is_relative_to(root):
+        raise ValueError("feature workspace must not traverse symbolic links")
     work.mkdir(parents=True, exist_ok=True)
     templates = FLOW_TEMPLATES[flow]
     for name, content in templates.items():
-        _write_if_changed(work / name, content.encode("utf-8"))
+        if flow == "delivery" and name == "03-design.md" and not design_required:
+            continue
+        path = work / name
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError(f"unsafe scaffold artifact: {name}")
+        try:
+            with path.open("xb") as handle:
+                handle.write(content.encode("utf-8"))
+        except FileExistsError:
+            # Existing feature artifacts belong to the developer, not the installer.
+            continue
     return work
