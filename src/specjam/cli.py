@@ -617,6 +617,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if decision.accepted else 3
     if args.command == "execution" and args.execution_command == "run":
         request = request_from_dict(_json_object(args.request))
+        from .execution_authorization import authorize_delivery_build
+        try:
+            authorize_delivery_build(dict(request.metadata), Path(args.workdir))
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"blocked": True, "error": str(exc)})
+            return 2
         if not args.disable_semantic:
             request = _semantic_runtime(args).enrich(request)
         outcome = execute_and_wait(
