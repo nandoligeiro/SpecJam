@@ -207,6 +207,9 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--feature-dir", type=Path, help="directory containing actual feature artifacts")
     route.add_argument("--run-id", default="local")
 
+    junit = commands.add_parser("verify-junit", help="inspect a JUnit XML test report")
+    junit.add_argument("report", type=Path)
+
     evidence = commands.add_parser("collect-evidence", help="render fingerprinted requirement links")
     evidence.add_argument("--spec", required=True, type=Path)
     evidence.add_argument("--repository-root", type=Path, default=Path.cwd())
@@ -448,6 +451,14 @@ def main(argv: list[str] | None = None) -> int:
             record_route(trail_type(args.trail), args.run_id, graph, state, decision=decision)
         _emit(decision.to_dict())
         return 0 if decision.may_advance or not decision.blocked else 2
+    if args.command == "verify-junit":
+        from .test_outcomes import verify_junit
+        try:
+            _emit(verify_junit(args.report))
+            return 0
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "collect-evidence":
         from .delivery_assurance import collect_links
         try:
