@@ -7,3 +7,4 @@
 .discovery/
 projects/
 daily/
+.specjam/executions/
