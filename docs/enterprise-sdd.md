@@ -163,3 +163,21 @@ incorporates the generated section into the existing Markdown. No extra feature
 files are required. Test outcome authenticity is not established by hashing.
 Adversarial regression cases cover malformed paths, stale fingerprints, missing
 design and changed evidence; comparative enterprise benchmarks remain pending.
+
+## Local baseline and test outcome inspection
+
+The successful SPEC CLI route registers the first canonical digest in shared
+managed SQLite state at .specjam/runs/baselines.sqlite3. Subsequent Delivery
+transitions and declared local BUILD adapter dispatches require a matching digest.
+The built-in remote Devin adapter rejects declared BUILD until a trusted remote
+binding exists. This covers built-in local dispatch including replay, but not
+custom adapters or undeclared requests. Baselines are local, not authenticated;
+a controlled re-baseline workflow is not yet implemented. Changed specifications
+therefore block, rather than silently overwrite the baseline.
+
+Run `specjam verify-junit path/to/report.xml` to inspect test outcomes without
+trusting agent prose. The command rejects failures, empty/all-skipped reports,
+DTD/entity declarations and oversized files. It is a standalone check, not yet
+required by the VALIDATE gate, and cannot prove the report was produced by a
+trusted test runner or corresponds to a particular commit.
+No new human-authored feature artifacts are introduced.
