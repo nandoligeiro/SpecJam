@@ -71,8 +71,12 @@ def authorize_session(request, repository_root: Path) -> dict:
     if type(request.policy.read_only) is not bool:
         raise ValueError("read_only must be boolean")
     graph, stage = metadata.get("graph"), metadata.get("stage")
+    if (graph is not None and not isinstance(graph, str)) or (stage is not None and not isinstance(stage, str)):
+        raise ValueError("graph and stage must be strings")
     if (graph is None) != (stage is None):
         raise ValueError("incomplete graph/stage identity")
+    if graph is None and request.role.startswith("review:"):
+        raise ValueError("reviewer requires canonical graph identity")
     if graph is not None:
         from importlib.resources import files
         from .graph_engine import load_graph
@@ -100,7 +104,7 @@ def authorize_session(request, repository_root: Path) -> dict:
         from .approval import enforce_operator_approval
         feature = root / metadata["feature_dir"]
         spec = (feature / "02-spec.md").read_text(encoding="utf-8")
-        risk = classify_request(request.objective + "\\n" + spec).level
+        risk = classify_request(request.objective + "\n" + spec).level
         # All writable dispatches require a signed approval until a trusted
         # scope enforcement mechanism can distinguish low-risk writes.
         approval = enforce_operator_approval(root, feature, required=True)
