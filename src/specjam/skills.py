@@ -368,7 +368,7 @@ class GitSkillProvider:
             version = tags[0] if tags else "HEAD"
         else:
             version = requested
-        revision = _git("--git-dir", str(self.mirror), "rev-parse", "--end-of-options", f"{version}^{{commit}}").strip()
+        revision = _git("--git-dir", str(self.mirror), "rev-parse", "--verify", "--end-of-options", f"{version}^{{commit}}").strip()
         return version, revision
 
     def _materialize(self, revision: str) -> Path:
