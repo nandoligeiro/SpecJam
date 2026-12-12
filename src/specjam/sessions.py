@@ -207,8 +207,14 @@ class SessionManager:
             raise KeyError(f"unknown execution harness: {record.request.policy.harness}") from exc
         from .execution_authorization import authorize_session
         authorize_session(record.request, self.repository_root)
+        from .execution import CommandExecutionHarness
+        if isinstance(harness, CommandExecutionHarness) and harness.workdir != self.repository_root:
+            raise ValueError("managed harness repository root mismatch")
         self._repository.reserve(record)
-        external_id = harness.start(record.request)
+        if isinstance(harness, CommandExecutionHarness):
+            external_id = harness.start_managed(record.request, session_id)
+        else:
+            external_id = harness.start(record.request)
         if not isinstance(external_id, str) or not external_id.strip():
             raise ValueError("uncertain dispatch: provider did not return a session identity")
         updated = replace(record, status=SessionStatus.RUNNING, harness_session_id=external_id, attempt=record.attempt + 1)

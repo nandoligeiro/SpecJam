@@ -8,7 +8,7 @@ from .runtime_diagnostics import inspect_runtime
 # Remove a gap only when its implementation and adversarial acceptance evidence
 # are reviewed in the codebase.
 PRODUCTION_BLOCKERS = {
-    "execution_boundary": "Provider configuration is not independently attested; direct dispatch is outside durable coordination.",
+    "execution_boundary": "Built-in direct and managed writable dispatch share coordination; provider attestation, custom adapters and remaining mutation entry points are unresolved.",
     "artifact_authorship": "Operator-mediated artifact writes exist; automated integration, authenticated approval and proportional BUILD approval remain incomplete.",
     "remote_execution": "Devin dispatch remains blocked pending verified remote enforcement.",
     "audit_authenticity": "Local ledger and JSONL projection are not atomic; external checkpoint custody is required.",
