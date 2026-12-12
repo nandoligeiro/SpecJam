@@ -29,6 +29,8 @@ def validate_profile(profile, request):
         expected = "read-only" if request.policy.read_only else "workspace-write"
         prefix = ("codex", "exec", "--json", "--ephemeral", "--sandbox", expected)
         tail = argv[len(prefix):]
+        if request.policy.read_only and tail[:1] == ("--skip-git-repo-check",):
+            tail = tail[1:]
         if argv[:len(prefix)] != prefix or not (
             tail == ("-",) or
             (len(tail) == 3 and tail[0] == "--model" and
