@@ -291,3 +291,19 @@ Prompt context is serialized as untrusted reference data; this reduces
 instruction confusion but does not guarantee resistance to prompt injection.
 Do not pass secrets to agents. Scoped artifact authorship and per-tool
 authorization remain unresolved; read-only stages return proposals.
+
+
+## Local integrity and audit
+
+Route and session events are mirrored into adjacent hash-chained SQLite ledgers
+while preserving the JSONL compatibility format. AuditLedger.verify accepts a
+checkpoint (sequence and SHA-256) retained outside the workspace. A trusted
+checkpoint detects history rewriting and truncation before that checkpoint.
+Without external retention, a local attacker can recompute the chain.
+Legacy JSONL history is not retroactively authenticated. The two stores are
+not transactional as a pair; reconciliation and crash recovery remain pending.
+Local execution outcomes include request/specification-bound stdout and stderr
+fingerprints. These do not prove that requirement tests executed, bind a source
+tree snapshot, or replace provider attestations. Skill resolution checks returned
+identity, content hash and locked source/revision; signed publisher verification
+and full attachment manifests are future work.
