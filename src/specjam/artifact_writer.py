@@ -42,6 +42,8 @@ def _scope(root, slug, graph, stage, name):
     allowed = canonical.nodes[stage].required_artifacts
     if graph == "discovery":
         allowed = (tuple(SECTIONS)[STAGES.index(stage)],)
+    if graph == "postmortem" and stage == "synthesis":
+        allowed = ()  # synthesis reviews existing artifacts without rewriting them
     if name not in allowed:
         raise ValueError("artifact outside stage scope")
     work = root / ".specjam/work" / slug
