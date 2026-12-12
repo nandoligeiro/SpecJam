@@ -244,6 +244,11 @@ class SkillResolver:
                 if reference.required:
                     raise
                 continue
+            actual_hash = "sha256:" + hashlib.sha256(skill.content.encode("utf-8")).hexdigest()
+            if skill.reference != reference or skill.content_hash != actual_hash:
+                raise ValueError("skill provider returned inconsistent content or identity")
+            if locked and (skill.source != locked.get("source") or skill.revision != locked.get("revision")):
+                raise ValueError(f"locked skill provenance mismatch: {reference.canonical}")
             if locked and skill.content_hash != locked.get("content_hash"):
                 raise ValueError(f"locked skill hash mismatch: {reference.canonical}")
             if locked:
@@ -312,6 +317,8 @@ class GitSkillProvider:
     ):
         if Path(skills_path).is_absolute() or ".." in Path(skills_path).parts:
             raise ValueError("Git skills path must stay relative to the repository")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+            raise ValueError("invalid Git skill provider name")
         self.name = name
         self.repository = repository
         self.skills_path = skills_path.strip("/")
@@ -350,7 +357,7 @@ class GitSkillProvider:
             if self.offline:
                 raise FileNotFoundError(f"offline skill cache is missing: {self.name}")
             self.mirror.parent.mkdir(parents=True, exist_ok=True)
-            _git("clone", "--mirror", "--no-recurse-submodules", self.repository, str(self.mirror))
+            _git("clone", "--mirror", "--no-recurse-submodules", "--", self.repository, str(self.mirror))
         elif not self.offline:
             _git("--git-dir", str(self.mirror), "fetch", "--tags", "--prune", "origin")
 
@@ -361,13 +368,17 @@ class GitSkillProvider:
             version = tags[0] if tags else "HEAD"
         else:
             version = requested
-        revision = _git("--git-dir", str(self.mirror), "rev-parse", f"{version}^{{commit}}").strip()
+        revision = _git("--git-dir", str(self.mirror), "rev-parse", "--end-of-options", f"{version}^{{commit}}").strip()
         return version, revision
 
     def _materialize(self, revision: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision):
+            raise ValueError("Git skill revision must be an immutable commit hash")
         target = self.cache_dir / self.name / revision
         marker = target / ".complete"
         if marker.is_file():
+            if marker.is_symlink() or marker.read_text(encoding="utf-8").strip() != revision:
+                raise ValueError("invalid skill cache completion marker")
             return target
         self._ensure_mirror()
         archive = subprocess.run(
