@@ -33,7 +33,7 @@ documentation and environments that deliberately do not use semantic memory.
 To pin the current release explicitly:
 
 ```bash
-uvx --from 'specjam==0.5.0' specjam --help
+uvx --from 'specjam==0.6.0' specjam --help
 ```
 
 For a source checkout, `uv run` keeps the package isolated and reproducible:
@@ -314,7 +314,7 @@ uv build --no-sources
 The release workflow builds both wheel and source distribution on a `v*` tag and publishes them through PyPI Trusted Publishing. Configure the `pypi` GitHub environment and the matching PyPI trusted publisher before pushing a release tag.
 
 ```bash
-uv version 0.5.0
+uv version 0.6.0
 uv build --no-sources
 uv publish
 ```
