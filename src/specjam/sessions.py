@@ -207,11 +207,11 @@ class SessionManager:
             raise KeyError(f"unknown execution harness: {record.request.policy.harness}") from exc
         from .execution_authorization import authorize_session
         authorize_session(record.request, self.repository_root)
-        self._repository.reserve(record)
         from .execution import CommandExecutionHarness
+        if isinstance(harness, CommandExecutionHarness) and harness.workdir != self.repository_root:
+            raise ValueError("managed harness repository root mismatch")
+        self._repository.reserve(record)
         if isinstance(harness, CommandExecutionHarness):
-            if harness.workdir != self.repository_root:
-                raise ValueError("managed harness repository root mismatch")
             external_id = harness.start_managed(record.request, session_id)
         else:
             external_id = harness.start(record.request)
