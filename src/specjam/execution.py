@@ -259,6 +259,7 @@ class _ProcessRun:
     stderr_handle: Any
     request: SessionRequest
     cancelled: bool = False
+    authorization: Mapping[str, object] = field(default_factory=dict)
 
 
 class CommandExecutionHarness:
@@ -283,8 +284,11 @@ class CommandExecutionHarness:
         self._completed: dict[str, ExecutionOutcome] = {}
 
     def start(self, request: SessionRequest) -> str:
-        from .execution_authorization import authorize_registered_build
-        authorize_registered_build(dict(request.metadata), self.workdir)
+        from .execution_authorization import authorize_session
+        authorization = authorize_session(request, self.workdir)
+        if request.policy.read_only and self.profile.name == "codex" and "--sandbox" in self.profile.argv:
+            if self.profile.argv[self.profile.argv.index("--sandbox") + 1] != "read-only":
+                raise ValueError("read-only request requires read-only Codex profile")
         execution_id = _execution_id(self.name, request)
         run_dir = self.state_dir / execution_id
         run_dir.mkdir(parents=True, exist_ok=False)
@@ -332,7 +336,7 @@ class CommandExecutionHarness:
         started_at = _now()
         self._runs[execution_id] = _ProcessRun(
             process, started_at, time.monotonic(), stdout_path, stderr_path,
-            stdout_handle, stderr_handle, request,
+            stdout_handle, stderr_handle, request, authorization=authorization,
         )
         return execution_id
 
@@ -397,6 +401,7 @@ class CommandExecutionHarness:
                 "provider": self.name,
                 "run_id": run.request.run_id,
                 "increment_id": run.request.increment_id,
+                "authorization": dict(run.authorization),
             },
         )
 
@@ -454,7 +459,7 @@ class DevinExecutionHarness:
         return f"{self.base_url}/{self.organization_id}/sessions"
 
     def start(self, request: SessionRequest) -> str:
-        if request.metadata.get("graph") == "delivery" and request.metadata.get("stage") == "build":
+        if not request.policy.read_only or (request.metadata.get("graph") == "delivery" and request.metadata.get("stage") == "build"):
             raise ValueError("remote Delivery BUILD requires a trusted remote baseline binding")
         payload: dict[str, object] = {"prompt": render_execution_prompt(request)}
         if self.create_as_user_id:

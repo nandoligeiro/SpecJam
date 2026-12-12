@@ -34,7 +34,7 @@ class SessionManagerTests(unittest.TestCase):
         manager = SessionManager({"devin": harness})
         planned = manager.plan(SessionRequest(
             "run-1", "inc-1", "implementation", "build", "implementation-agent",
-            SessionPolicy(harness="devin"),
+            SessionPolicy(harness="devin", read_only=True),
         ))
         running = manager.start(planned.session_id)
         self.assertEqual(running.status, SessionStatus.RUNNING)
@@ -54,7 +54,7 @@ class SessionManagerTests(unittest.TestCase):
             trail = SessionTrailStore(Path(directory) / "sessions.jsonl")
             manager = SessionManager({"default": FakeHarness()}, events=trail)
             planned = manager.plan(SessionRequest(
-                "run-1", "inc-1", "implementation", "build", "agent", SessionPolicy(),
+                "run-1", "inc-1", "implementation", "build", "agent", SessionPolicy(read_only=True),
             ))
             manager.start(planned.session_id)
             manager.transition(planned.session_id, SessionStatus.EVALUATING)

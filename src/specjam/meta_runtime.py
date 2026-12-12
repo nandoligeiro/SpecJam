@@ -151,6 +151,8 @@ class MetaHarnessRuntime:
                 "specification_sha256": baseline(root, root / feature_dir),
             }
         policy = SessionPolicy.from_dict(node.session_policy)
+        if (graph.id, stage) != ("delivery", "build"):
+            policy = replace(policy, read_only=True)
         references = tuple(SkillReference.parse(value) for value in node.skills)
         skill_policy = node.metadata.get("skill_policy", {})
         if isinstance(skill_policy, dict) and skill_policy.get("mode") == "task-aware":
