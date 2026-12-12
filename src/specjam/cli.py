@@ -186,6 +186,8 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--target", default=".")
     doctor.add_argument("--config")
     doctor.add_argument("--skip-model-check", action="store_true")
+    assurance = commands.add_parser("assurance", help="report enterprise acceptance and known production blockers")
+    assurance.add_argument("--target", default=".")
 
     classify_parser = commands.add_parser("classify", help="classify work into L0-L3")
     classify_parser.add_argument("text", nargs="+")
@@ -402,6 +404,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "inspect":
         _emit(inspect_installation(args.target))
         return 0
+    if args.command == "assurance":
+        from .enterprise_assurance import assess_enterprise
+        report = assess_enterprise(args.target)
+        _emit(report)
+        return 0 if report["production_decision"] == "REVIEW_REQUIRED" else 3
     if args.command == "doctor":
         root = Path(args.target)
         config = args.config or str(root / ".specjam" / "config.json")

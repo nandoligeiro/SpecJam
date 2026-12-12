@@ -346,3 +346,13 @@ dispatches, audit chains, approval configuration and installed provider
 commands. It does not authenticate the installed binaries or externally retained
 audit checkpoints, or repair corrupted state. Missing approval configuration
 does not prevent advisory operation.
+
+
+## Enterprise acceptance
+
+Run `specjam assurance --target .` for a read-only report of known product
+gaps and local operational checks. Exit 3 indicates NO_GO. Even when all
+blockers are removed, the command returns REVIEW_REQUIRED and never grants
+production authorization. See [Threat model](threat-model.md) for residual
+risks. This is a diagnostic, not a certified security assessment or proof
+of effectiveness against live providers.
