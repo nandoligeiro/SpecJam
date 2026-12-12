@@ -21,8 +21,13 @@ class FakeHarness:
 
 
 class SessionManagerTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
     def test_creates_distinct_sessions_per_increment(self):
-        manager = SessionManager()
+        manager = SessionManager(repository_root=self.root)
         policy = SessionPolicy(strategy=SessionStrategy.NEW_PER_INCREMENT)
         first = manager.plan(SessionRequest("run-1", "inc-1", "implementation", "build one", "agent", policy))
         second = manager.plan(SessionRequest("run-1", "inc-2", "implementation", "build two", "agent", policy))
@@ -31,7 +36,7 @@ class SessionManagerTests(unittest.TestCase):
 
     def test_starts_through_selected_harness(self):
         harness = FakeHarness()
-        manager = SessionManager({"devin": harness})
+        manager = SessionManager({"devin": harness}, repository_root=self.root)
         planned = manager.plan(SessionRequest(
             "run-1", "inc-1", "implementation", "build", "implementation-agent",
             SessionPolicy(harness="devin", read_only=True),
@@ -42,7 +47,7 @@ class SessionManagerTests(unittest.TestCase):
         self.assertEqual(running.attempt, 1)
 
     def test_unknown_harness_fails_loudly(self):
-        manager = SessionManager()
+        manager = SessionManager(repository_root=self.root)
         planned = manager.plan(SessionRequest(
             "run-1", "inc-1", "implementation", "build", "agent", SessionPolicy(harness="devin")
         ))
@@ -52,7 +57,7 @@ class SessionManagerTests(unittest.TestCase):
     def test_lifecycle_is_validated_and_audited(self):
         with tempfile.TemporaryDirectory() as directory:
             trail = SessionTrailStore(Path(directory) / "sessions.jsonl")
-            manager = SessionManager({"default": FakeHarness()}, events=trail)
+            manager = SessionManager({"default": FakeHarness()}, events=trail, repository_root=self.root)
             planned = manager.plan(SessionRequest(
                 "run-1", "inc-1", "implementation", "build", "agent", SessionPolicy(read_only=True),
             ))
@@ -68,7 +73,7 @@ class SessionManagerTests(unittest.TestCase):
             )
 
     def test_invalid_lifecycle_transition_is_rejected(self):
-        manager = SessionManager()
+        manager = SessionManager(repository_root=self.root)
         planned = manager.plan(SessionRequest(
             "run-1", "inc-1", "implementation", "build", "agent", SessionPolicy(),
         ))
