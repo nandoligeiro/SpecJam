@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-11
+
+- Introduced a problem-centric Discovery flow: understand, investigate, decide, with stop, investigate or deliver outcomes and fingerprinted Delivery handoff.
+- Unified Delivery governance for small and large changes, with conditional design and non-destructive scaffolding.
+- Added deterministic specification validation, registered baselines, controlled revision, requirement traceability, evidence fingerprints, drift and test-outcome checks.
+- Added configured signed-commit approval verification and fail-closed remote BUILD pending trusted binding.
+- Injected upstream reasoning skills and declared stage-specific evaluation criteria into runtime sessions.
+- Added six-case upstream benchmark, independent adjudication, paired prompt-level Codex/Claude experiment runner and regression gate.
+- Added installed wheel and source-distribution acceptance checks covering Discovery-to-Delivery; fixed module CLI exit status propagation.
+- Compatibility: legacy Discovery documents require explicit review/migration; use specjam update and verify, preserving authored work.
+- Assurance limits: local governance is not authenticated enterprise isolation. Live-agent efficacy and remote execution attestation remain unverified.
+
 ## 0.5.0 — 2026-09-17
 
 - Enabled semantic-memory autowiring by default in installed workspace configuration.

@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "specjam_version": "0.5.0",
+  "specjam_version": "0.6.0",
   "default_graph": "delivery",
   "trail_directory": "runs",
   "aggregation": "opt-in",
