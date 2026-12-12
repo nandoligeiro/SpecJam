@@ -48,6 +48,8 @@ class SessionPolicy:
     @classmethod
     def from_dict(cls, value: Mapping[str, object] | None) -> "SessionPolicy":
         raw = value or {}
+        if type(raw.get("read_only", False)) is not bool:
+            raise ValueError("read_only must be boolean")
         return cls(
             strategy=SessionStrategy(str(raw.get("strategy", SessionStrategy.NEW_PER_INCREMENT.value))),
             harness=str(raw.get("harness", "default")),
@@ -200,8 +202,8 @@ class SessionManager:
             harness = self._harnesses[record.request.policy.harness]
         except KeyError as exc:
             raise KeyError(f"unknown execution harness: {record.request.policy.harness}") from exc
-        from .execution_authorization import authorize_registered_build
-        authorize_registered_build(dict(record.request.metadata), self.repository_root)
+        from .execution_authorization import authorize_session
+        authorize_session(record.request, self.repository_root)
         external_id = harness.start(record.request)
         updated = replace(record, status=SessionStatus.RUNNING, harness_session_id=external_id, attempt=record.attempt + 1)
         self._records[session_id] = updated
