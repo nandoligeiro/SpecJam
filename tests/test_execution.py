@@ -19,7 +19,7 @@ from specjam.sessions import SessionContextItem, SessionPolicy, SessionRequest
 def session_request(harness="fake"):
     return SessionRequest(
         "run-1", "inc-1", "implementation", "Fix API contract", "implementation-agent",
-        SessionPolicy(harness=harness),
+        SessionPolicy(harness=harness, read_only=True),
         skills=("workspace/testing@1",),
         input_artifacts=("SPEC.md",),
         context_items=(SessionContextItem(
