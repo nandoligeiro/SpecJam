@@ -356,3 +356,30 @@ blockers are removed, the command returns REVIEW_REQUIRED and never grants
 production authorization. See [Threat model](threat-model.md) for residual
 risks. This is a diagnostic, not a certified security assessment or proof
 of effectiveness against live providers.
+
+
+## Governed artifact authorship
+
+An advisory agent can return Markdown as a proposal. A trusted operator or
+host reviews the content and runs the writer, not the agent. For example,
+after scaffolding Discovery with slug initiative:
+
+```bash
+specjam artifact prepare --slug initiative --flow discovery --stage understand --name 01-problem.md < proposal.md
+specjam artifact apply --slug initiative --flow discovery --stage understand --name 01-problem.md --expected OLD_SHA --proposed NEW_SHA < proposal.md
+```
+
+Proposal input can be piped directly; proposal.md is only an example and is
+not a required artifact. Prepare validates scope and structure and returns
+current and proposed byte hashes without writing. Apply requires those exact
+hashes, excludes cooperative writers using an exclusive workspace lock, and
+atomically replaces the existing artifact. The trusted caller's explicit apply
+is the review boundary for artifact-only writes; no signature is required for
+this operation. Signed BUILD dispatch and controlled baseline revision remain
+unchanged. A stale lock after interruption requires operator reconciliation.
+No automatic agent output application, authenticated operator identity, global
+writer coordination or hostile filesystem isolation is claimed.
+
+Postmortem's existing scaffold and canonical graph differ; only already
+existing canonical artifacts are supported by this writer. Migration and
+full provider integration remain separate work.
