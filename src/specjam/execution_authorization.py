@@ -53,3 +53,59 @@ def authorize_registered_build(metadata: dict, repository_root: Path) -> str | N
         from .approval import enforce_operator_approval
         enforce_operator_approval(repository_root, feature)
     return digest
+
+
+def authorize_session(request, repository_root: Path) -> dict:
+    """Fail closed for writable managed sessions, regardless of declared metadata.
+
+    Unmanaged writable sessions are rejected as well: callers must explicitly
+    use a read-only request or register a governed Delivery build. This is
+    dispatch policy, not isolation from a hostile local process.
+    """
+    from .classification import classify_request
+    from .execution import request_to_dict
+    import hashlib
+    import json
+    metadata = dict(request.metadata)
+    root = Path(repository_root).resolve()
+    if type(request.policy.read_only) is not bool:
+        raise ValueError("read_only must be boolean")
+    graph, stage = metadata.get("graph"), metadata.get("stage")
+    if (graph is None) != (stage is None):
+        raise ValueError("incomplete graph/stage identity")
+    if graph is not None:
+        from importlib.resources import files
+        from .graph_engine import load_graph
+        if graph not in {"delivery", "discovery", "postmortem"}:
+            raise ValueError("unknown governed graph")
+        canonical = load_graph(files("specjam.payload").joinpath("workspace/graphs", graph + "-graph.json"))
+        if stage not in canonical.nodes or stage in canonical.terminal_stages:
+            raise ValueError("unknown or terminal execution stage")
+        node = canonical.nodes[stage]
+        if request.role.startswith("review:"):
+            if not request.policy.read_only or not any(
+                request.role == "review:" + reviewer.role and request.agent == reviewer.agent
+                for reviewer in node.subagents
+            ):
+                raise ValueError("invalid reviewer scope")
+        elif request.agent != node.agent:
+            raise ValueError("agent does not match canonical stage")
+    risk = None
+    approval = None
+    digest = None
+    if not request.policy.read_only:
+        if (graph, stage) != ("delivery", "build") or request.role != "implementation":
+            raise ValueError("writable execution requires governed Delivery BUILD")
+        digest = authorize_registered_build(metadata, root)
+        from .approval import enforce_operator_approval
+        feature = root / metadata["feature_dir"]
+        spec = (feature / "02-spec.md").read_text(encoding="utf-8")
+        risk = classify_request(request.objective + "\\n" + spec).level
+        # All writable dispatches require a signed approval until a trusted
+        # scope enforcement mechanism can distinguish low-risk writes.
+        approval = enforce_operator_approval(root, feature, required=True)
+    payload = request_to_dict(request)
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                                            separators=(",", ":")).encode("utf-8")).hexdigest()
+    return {"request_sha256": fingerprint, "specification_sha256": digest,
+            "read_only": request.policy.read_only, "risk_level": risk, "approval": approval}
