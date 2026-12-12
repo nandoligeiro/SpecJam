@@ -285,6 +285,8 @@ class CommandExecutionHarness:
 
     def start(self, request: SessionRequest) -> str:
         from .execution_authorization import authorize_session
+        from .operational import validate_budget
+        validate_budget(request.policy)
         authorization = authorize_session(request, self.workdir)
         from .capabilities import validate_profile
         capabilities = validate_profile(self.profile, request)
@@ -405,6 +407,7 @@ class CommandExecutionHarness:
                 "increment_id": run.request.increment_id,
                 "authorization": dict(run.authorization),
                 "evidence_provenance": provenance,
+                "cost_reported": _reported_cost(self.name, stdout),
             },
         )
 
@@ -528,23 +531,31 @@ def execute_and_wait(
     timeout_seconds: float = 3600,
     poll_interval_seconds: float = 1.0,
 ) -> ExecutionOutcome:
-    if timeout_seconds <= 0 or poll_interval_seconds <= 0:
-        raise ValueError("execution timeout and poll interval must be positive")
-    execution_id = harness.start(request)
-    deadline = time.monotonic() + timeout_seconds
-    while time.monotonic() < deadline:
-        status = ExecutionStatus(harness.status(execution_id))
-        if status.terminal:
-            return harness.result(execution_id)
-        time.sleep(min(poll_interval_seconds, max(0.0, deadline - time.monotonic())))
-    harness.cancel(execution_id)
-    result = harness.result(execution_id)
-    return ExecutionOutcome(
-        result.execution_id, result.harness, ExecutionStatus.TIMED_OUT,
-        result.started_at, result.completed_at or _now(), result.exit_code,
-        result.summary, result.evidence, result.usage, result.duration_seconds,
-        {**result.metadata, "timeout_seconds": timeout_seconds},
-    )
+    from .operational import execution_timeout, execution_span, assess_cost
+    import math
+    timeout_seconds = execution_timeout(request.policy, timeout_seconds)
+    if not math.isfinite(poll_interval_seconds) or poll_interval_seconds <= 0:
+        raise ValueError("execution poll interval must be finite and positive")
+    with execution_span() as finish:
+        deadline = time.monotonic() + timeout_seconds
+        execution_id = harness.start(request)
+        while time.monotonic() < deadline:
+            status = ExecutionStatus(harness.status(execution_id))
+            if status.terminal:
+                result = assess_cost(request, harness.result(execution_id))
+                finish(result.status.value)
+                return result
+            time.sleep(min(poll_interval_seconds, max(0.0, deadline - time.monotonic())))
+        harness.cancel(execution_id)
+        result = harness.result(execution_id)
+        result = ExecutionOutcome(
+            result.execution_id, result.harness, ExecutionStatus.TIMED_OUT,
+            result.started_at, result.completed_at or _now(), result.exit_code,
+            result.summary, result.evidence, result.usage, result.duration_seconds,
+            {**result.metadata, "timeout_seconds": timeout_seconds},
+        )
+        finish(result.status.value)
+        return assess_cost(request, result)
 
 
 def _execution_id(provider: str, request: SessionRequest) -> str:
@@ -563,6 +574,21 @@ def _close_run_handles(run: _ProcessRun) -> None:
     for handle in (run.stdout_handle, run.stderr_handle):
         if not handle.closed:
             handle.close()
+
+
+def _reported_cost(provider: str, stdout: str) -> bool:
+    import math
+    if provider != "claude":
+        return False
+    for line in reversed(stdout.splitlines()):
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "result":
+            cost = event.get("total_cost_usd")
+            return type(cost) in (int, float) and math.isfinite(cost) and cost >= 0
+    return False
 
 
 def _parse_agent_output(provider: str, stdout: str, stderr: str) -> tuple[str, ExecutionUsage]:
