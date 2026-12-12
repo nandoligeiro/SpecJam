@@ -36,7 +36,7 @@ def verify_approval(root: Path, feature: Path, commit: str, signer: str) -> dict
     return {"commit": commit, "signer": actual, "specification_sha256": digest}
 
 
-def enforce_operator_approval(root: Path, feature: Path) -> dict | None:
+def enforce_operator_approval(root: Path, feature: Path, *, required: bool = False) -> dict | None:
     """Apply operator-provided trust policy, never a signer supplied by an agent request.
 
     Without configured trust roots this does not establish human approval.
@@ -45,6 +45,8 @@ def enforce_operator_approval(root: Path, feature: Path) -> dict | None:
     signer = os.environ.get("SPECJAM_TRUSTED_SIGNER")
     commit = os.environ.get("SPECJAM_APPROVAL_COMMIT")
     if not signer and not commit:
+        if required:
+            raise ValueError("trusted signed approval required for writable execution")
         return None
     if not signer or not commit:
         raise ValueError("incomplete operator approval policy")
