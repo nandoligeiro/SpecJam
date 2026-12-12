@@ -9,7 +9,7 @@ from .runtime_diagnostics import inspect_runtime
 # are reviewed in the codebase.
 PRODUCTION_BLOCKERS = {
     "execution_boundary": "Provider configuration is not independently attested; direct dispatch is outside durable coordination.",
-    "artifact_authorship": "Scoped artifact writes and proportional approval are not implemented.",
+    "artifact_authorship": "Operator-mediated artifact writes exist; automated integration, authenticated approval and proportional BUILD approval remain incomplete.",
     "remote_execution": "Devin dispatch remains blocked pending verified remote enforcement.",
     "audit_authenticity": "Local ledger and JSONL projection are not atomic; external checkpoint custody is required.",
     "evidence_authenticity": "Log fingerprints do not authenticate requirement test execution or source tree provenance.",
