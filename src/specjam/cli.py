@@ -220,6 +220,15 @@ def build_parser() -> argparse.ArgumentParser:
     approval.add_argument("--commit", required=True)
     approval.add_argument("--signer", required=True)
 
+    artifact = commands.add_parser("artifact", help="prepare or apply an explicitly reviewed artifact proposal")
+    artifact.add_argument("action", choices=("prepare", "apply"))
+    artifact.add_argument("--target", default=".")
+    artifact.add_argument("--slug", required=True)
+    artifact.add_argument("--flow", required=True, choices=("discovery", "delivery", "postmortem"))
+    artifact.add_argument("--stage", required=True)
+    artifact.add_argument("--name", required=True)
+    artifact.add_argument("--expected")
+    artifact.add_argument("--proposed")
     revision = commands.add_parser("revise-spec", help="explicitly revise the registered specification")
     revision.add_argument("--repository-root", type=Path, default=Path.cwd())
     revision.add_argument("--feature-dir", type=Path, required=True)
@@ -517,6 +526,23 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (OSError, ValueError, UnicodeError) as exc:
             _emit({"error": str(exc)})
+            return 2
+    if args.command == "artifact":
+        from .artifact_writer import prepare, apply, MAX_BYTES
+        import sqlite3
+        try:
+            raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+            if len(raw) > MAX_BYTES:
+                raise ValueError("artifact too large")
+            content = raw.decode("utf-8")
+            params = (args.target, args.slug, args.flow, args.stage, args.name, content)
+            if args.action == "apply":
+                _emit(apply(*params, expected_sha256=args.expected, proposed_sha256=args.proposed))
+            else:
+                _emit(prepare(*params))
+            return 0
+        except (OSError, ValueError, UnicodeError, sqlite3.Error) as exc:
+            _emit({"blocked": True, "error": str(exc)})
             return 2
     if args.command == "revise-spec":
         from .baseline import revise_baseline
