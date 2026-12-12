@@ -198,6 +198,9 @@ class SessionManager:
     def start(self, session_id: str) -> SessionRecord:
         record = self._repository.get(session_id)
         self._ensure_transition(record.status, SessionStatus.RUNNING)
+        from .operational import enforce_attempt, execution_timeout
+        enforce_attempt(record.request.policy, record.attempt)
+        execution_timeout(record.request.policy, 3600)
         try:
             harness = self._harnesses[record.request.policy.harness]
         except KeyError as exc:
@@ -231,12 +234,17 @@ class SessionManager:
         return reader(record.harness_session_id)
 
     def wait(self, session_id: str, *, timeout_seconds: float = 3600, poll_interval_seconds: float = 1.0) -> object:
-        if timeout_seconds <= 0 or poll_interval_seconds <= 0:
-            raise ValueError("session timeout and poll interval must be positive")
+        from .operational import execution_timeout, assess_cost
+        import math
+        record = self.get(session_id)
+        timeout_seconds = execution_timeout(record.request.policy, timeout_seconds)
+        if not math.isfinite(poll_interval_seconds) or poll_interval_seconds <= 0:
+            raise ValueError("session poll interval must be finite and positive")
         deadline = time.monotonic() + timeout_seconds
         while time.monotonic() < deadline:
             if self.external_status(session_id) in {"succeeded", "failed", "cancelled", "timed_out"}:
-                return self.execution_result(session_id)
+                result = self.execution_result(session_id)
+                return assess_cost(record.request, result) if record.request.policy.max_cost is not None else result
             time.sleep(min(poll_interval_seconds, max(0.0, deadline - time.monotonic())))
         self.cancel(session_id)
         return self.execution_result(session_id)
