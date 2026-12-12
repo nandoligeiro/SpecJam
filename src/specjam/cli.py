@@ -407,8 +407,10 @@ def main(argv: list[str] | None = None) -> int:
         config = args.config or str(root / ".specjam" / "config.json")
         semantic = SemanticRuntime(config).status(check_model=not args.skip_model_check)
         installation = inspect_installation(root)
-        _emit({"installation": installation, "semantic": semantic.to_dict()})
-        return 0 if semantic.operational else 1
+        from .runtime_diagnostics import inspect_runtime
+        runtime = inspect_runtime(root)
+        _emit({"installation": installation, "semantic": semantic.to_dict(), "runtime": runtime})
+        return 0 if semantic.operational and runtime["healthy"] else 1
     if args.command == "classify":
         _emit(classify_request(" ".join(args.text), ambiguous=args.ambiguous, critical=args.critical).to_dict())
         return 0

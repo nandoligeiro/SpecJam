@@ -324,3 +324,25 @@ participate in the manager's writer reservation. State, external side effects
 and audit projections are not one atomic transaction; exactly-once execution
 is not guaranteed. The database includes request context, so protect it with
 filesystem permissions; secret-pattern filtering is best effort.
+
+
+## Operational controls
+
+The optional telemetry extra installs the OpenTelemetry API. A configured host
+SDK/exporter is required to export execution spans, counters and durations.
+The instrumentation does not attach prompts, paths, credentials or agent output.
+No collector or network service is required by default.
+
+Execution duration is bounded by the smaller of the requested wait timeout and
+the session policy duration. Provider startup/status/cancellation calls may
+themselves block; this is not a hard wall-clock process deadline. Managed session
+dispatch checks retry count before starting. Cost limits are post-execution
+gates using reported Claude cost, not pre-spend guarantees; missing cost
+telemetry fails a successful result when a cost budget is configured. Codex
+cost and global token budgets are not yet supported.
+
+Doctor now reports read-only inspection of durable session state, uncertain
+dispatches, audit chains, approval configuration and installed provider
+commands. It does not authenticate the installed binaries or externally retained
+audit checkpoints, or repair corrupted state. Missing approval configuration
+does not prevent advisory operation.
