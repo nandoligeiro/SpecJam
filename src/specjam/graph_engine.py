@@ -245,7 +245,9 @@ class TrailStore:
         self.path = Path(path)
 
     def append(self, entry: TrailEntry) -> None:
+        from .audit_ledger import AuditLedger
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        AuditLedger(self.path.with_suffix(self.path.suffix + ".sqlite3")).append(entry.to_dict())
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry.to_dict(), sort_keys=True) + "\n")
 
