@@ -15,6 +15,7 @@ class SessionRepository:
         with self.transaction() as db:
             db.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, record TEXT NOT NULL, dispatch_pending INTEGER NOT NULL DEFAULT 0, writer INTEGER NOT NULL DEFAULT 0)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS single_writer ON sessions(writer) WHERE writer=1")
+            db.execute("CREATE TABLE IF NOT EXISTS reconciliation (id TEXT, external_id TEXT, reason TEXT)")
 
     @contextmanager
     def transaction(self):
@@ -102,7 +103,6 @@ class SessionRepository:
                 raise ValueError("no uncertain dispatch")
             record = self.decode(row[0])
             updated = replace(record, status=SessionStatus.RUNNING, harness_session_id=external_id, attempt=record.attempt+1)
-            db.execute("CREATE TABLE IF NOT EXISTS reconciliation (id TEXT, external_id TEXT, reason TEXT)")
             db.execute("INSERT INTO reconciliation VALUES (?, ?, ?)", (session_id, external_id, reason))
             db.execute("UPDATE sessions SET record=?, dispatch_pending=0 WHERE id=?", (self.encode(updated), session_id))
             return updated
