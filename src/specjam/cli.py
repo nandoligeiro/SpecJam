@@ -89,7 +89,7 @@ def _execution_harness(args, request=None):
         )
     if args.provider == "claude":
         return CommandExecutionHarness(
-            CommandProfile.claude(), workdir=args.workdir, state_dir=args.state_dir,
+            (CommandProfile("claude", (*CommandProfile.claude().argv, "--tools=")) if request and request.policy.read_only else CommandProfile.claude()), workdir=args.workdir, state_dir=args.state_dir,
         )
     if not args.devin_organization_id:
         raise ValueError("--devin-organization-id is required for the Devin cloud adapter")
@@ -762,6 +762,12 @@ def main(argv: list[str] | None = None) -> int:
         baseline = TrajectoryStore(args.store).get(args.trajectory_id)
         if baseline is None:
             raise ValueError(f"unknown trajectory: {args.trajectory_id}")
+        from .execution_authorization import authorize_session
+        try:
+            authorize_session(baseline.request, Path(args.workdir))
+        except (OSError, ValueError, UnicodeError) as exc:
+            _emit({"blocked": True, "error": str(exc)})
+            return 2
         outcome = execute_and_wait(
             _execution_harness(args, baseline.request), baseline.request,
             timeout_seconds=args.timeout, poll_interval_seconds=args.poll_interval,
