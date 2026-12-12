@@ -383,3 +383,23 @@ writer coordination or hostile filesystem isolation is claimed.
 Postmortem's existing scaffold and canonical graph differ; only already
 existing canonical artifacts are supported by this writer. Migration and
 full provider integration remain separate work.
+
+
+## Unified repository write coordination
+
+Direct built-in writable execution (including CLI and replay), managed writable
+sessions, and artifact apply share the same SQLite reservation database.
+Managed local adapters consume a matching persisted dispatch reservation once;
+repository mismatches fail before reservation. Direct execution retains its
+reservation until a terminal result is collected (or confirmed startup
+failure). Artifact apply releases its reservation after the operation.
+An interrupted direct operation may retain its reservation indefinitely;
+doctor reports its owner and kind. Never clear a reservation without verifying
+that the corresponding process and its side effects are quiescent.
+
+This coordinates cooperative built-in entry points in the same repository.
+It does not restrict ordinary file edits, arbitrary custom adapters, Git
+worktrees with independent state databases, subprocess descendants, or a hostile
+local process. Install/update, scaffold, handoff and baseline operations are
+not yet all coordinated. Approval still binds the specification rather than
+a full execution scope. Recovery of direct reservations requires further work.
