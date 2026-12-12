@@ -47,6 +47,10 @@ class MetaHarnessRuntimeTests(unittest.TestCase):
             encoding="utf-8",
         )
         baseline(root, feature, register=True)
+        from unittest.mock import patch
+        approval = patch("specjam.approval.enforce_operator_approval", return_value={"verified": True})
+        approval.start()
+        self.addCleanup(approval.stop)
         return SessionManager({"default": harness}, repository_root=root)
 
     def test_executes_planned_increment_and_returns_automatic_diagnosis(self):
