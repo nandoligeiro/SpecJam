@@ -307,3 +307,20 @@ fingerprints. These do not prove that requirement tests executed, bind a source
 tree snapshot, or replace provider attestations. Skill resolution checks returned
 identity, content hash and locked source/revision; signed publisher verification
 and full attachment manifests are future work.
+
+
+## Durable session coordination
+
+SessionManager stores requests and lifecycle state in the repository-local
+.specjam/state/sessions.sqlite3. SQLite transactions reserve dispatch before
+calling the provider, serialize state updates and exclude concurrent writable
+sessions managed by the same repository database. A lost provider response
+leaves a durable uncertain reservation; automatic redispatch is prohibited.
+The operator can inspect uncertain_dispatches() and reconcile_dispatch()
+after independently verifying the provider identity. Reconciliation records
+the external identity and reason. Local subprocess handles cannot yet be
+reattached after restart. CLI direct execution and independent adapters do not
+participate in the manager's writer reservation. State, external side effects
+and audit projections are not one atomic transaction; exactly-once execution
+is not guaranteed. The database includes request context, so protect it with
+filesystem permissions; secret-pattern filtering is best effort.
