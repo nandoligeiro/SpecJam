@@ -381,6 +381,8 @@ class CommandExecutionHarness:
         stdout = run.stdout_path.read_text(encoding="utf-8") if run.stdout_path.exists() else ""
         stderr = run.stderr_path.read_text(encoding="utf-8") if run.stderr_path.exists() else ""
         summary, usage = _parse_agent_output(self.name, stdout, stderr)
+        from .evidence_provenance import capture_evidence
+        provenance = capture_evidence(harness_session_id, run.authorization, run.stdout_path, run.stderr_path)
         duration = max(0.0, time.monotonic() - run.started_monotonic)
         return ExecutionOutcome(
             harness_session_id, self.name, status, run.started_at, _now(), code,
@@ -402,6 +404,7 @@ class CommandExecutionHarness:
                 "run_id": run.request.run_id,
                 "increment_id": run.request.increment_id,
                 "authorization": dict(run.authorization),
+                "evidence_provenance": provenance,
             },
         )
 
