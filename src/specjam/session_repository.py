@@ -17,6 +17,7 @@ class SessionRepository:
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS single_writer ON sessions(writer) WHERE writer=1")
             db.execute("CREATE TABLE IF NOT EXISTS reconciliation (id TEXT, external_id TEXT, reason TEXT)")
             db.execute("CREATE TABLE IF NOT EXISTS external_writer (slot INTEGER PRIMARY KEY CHECK(slot=1), owner TEXT NOT NULL, kind TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS managed_claims (id TEXT PRIMARY KEY)")
 
     @contextmanager
     def transaction(self):
@@ -73,6 +74,7 @@ class SessionRepository:
                 raise ValueError("another writable session holds the repository reservation") from exc
             if cursor.rowcount != 1:
                 raise ValueError("session changed or dispatch is already reserved")
+            db.execute("DELETE FROM managed_claims WHERE id=?", (previous.session_id,))
 
     def complete_dispatch(self, previous, updated):
         with self.transaction() as db:
@@ -134,3 +136,7 @@ class SessionRepository:
             row = db.execute("SELECT record FROM sessions WHERE id=? AND dispatch_pending=1 AND writer=1", (session_id,)).fetchone()
             if row is None or self.decode(row[0]).request != request:
                 raise ValueError("managed writable dispatch has no matching reservation")
+            try:
+                db.execute("INSERT INTO managed_claims VALUES (?)", (session_id,))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("managed dispatch reservation already consumed") from exc
