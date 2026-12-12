@@ -128,3 +128,9 @@ class SessionRepository:
         with self.transaction() as db:
             row = db.execute("SELECT owner, kind FROM external_writer WHERE slot=1").fetchone()
             return {"owner": row[0], "kind": row[1]} if row else None
+
+    def verify_managed_reservation(self, session_id, request):
+        with self.transaction() as db:
+            row = db.execute("SELECT record FROM sessions WHERE id=? AND dispatch_pending=1 AND writer=1", (session_id,)).fetchone()
+            if row is None or self.decode(row[0]).request != request:
+                raise ValueError("managed writable dispatch has no matching reservation")
