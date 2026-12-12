@@ -175,9 +175,10 @@ class SessionManager:
         repository_root: str | Path | None = None,
     ):
         self._harnesses = dict(harnesses or {})
-        self._records: dict[str, SessionRecord] = {}
         self._events = events
         self.repository_root = Path(repository_root or Path.cwd()).resolve()
+        from .session_repository import SessionRepository
+        self._repository = SessionRepository(self.repository_root / ".specjam/state/sessions.sqlite3")
 
     def register_harness(self, name: str, harness: ExecutionHarness) -> None:
         if not name.strip():
@@ -190,15 +191,12 @@ class SessionManager:
         return tuple(sorted(self._harnesses))
 
     def plan(self, request: SessionRequest) -> SessionRecord:
-        suffix = sum(1 for record in self._records.values() if record.request.run_id == request.run_id) + 1
-        session_id = f"{request.run_id}:{request.increment_id}:{request.role}:{suffix}"
-        record = SessionRecord(session_id=session_id, request=request)
-        self._records[session_id] = record
+        record = self._repository.create(request)
         self._record_event(record, None, SessionStatus.PLANNED)
         return record
 
     def start(self, session_id: str) -> SessionRecord:
-        record = self._records[session_id]
+        record = self._repository.get(session_id)
         self._ensure_transition(record.status, SessionStatus.RUNNING)
         try:
             harness = self._harnesses[record.request.policy.harness]
@@ -206,21 +204,24 @@ class SessionManager:
             raise KeyError(f"unknown execution harness: {record.request.policy.harness}") from exc
         from .execution_authorization import authorize_session
         authorize_session(record.request, self.repository_root)
+        self._repository.reserve(record)
         external_id = harness.start(record.request)
+        if not isinstance(external_id, str) or not external_id.strip():
+            raise ValueError("uncertain dispatch: provider did not return a session identity")
         updated = replace(record, status=SessionStatus.RUNNING, harness_session_id=external_id, attempt=record.attempt + 1)
-        self._records[session_id] = updated
+        self._repository.complete_dispatch(record, updated)
         self._record_event(updated, record.status, updated.status, {"attempt": updated.attempt})
         return updated
 
     def external_status(self, session_id: str) -> str:
-        record = self._records[session_id]
+        record = self._repository.get(session_id)
         if not record.harness_session_id:
             raise ValueError("session has not started in an execution harness")
         harness = self._harnesses[record.request.policy.harness]
         return harness.status(record.harness_session_id)
 
     def execution_result(self, session_id: str) -> object:
-        record = self._records[session_id]
+        record = self._repository.get(session_id)
         if not record.harness_session_id:
             raise ValueError("session has not started in an execution harness")
         harness = self._harnesses[record.request.policy.harness]
@@ -241,7 +242,7 @@ class SessionManager:
         return self.execution_result(session_id)
 
     def cancel(self, session_id: str) -> SessionRecord:
-        record = self._records[session_id]
+        record = self._repository.get(session_id)
         if record.harness_session_id:
             self._harnesses[record.request.policy.harness].cancel(record.harness_session_id)
         return self.transition(session_id, SessionStatus.CANCELLED)
@@ -252,18 +253,27 @@ class SessionManager:
         status: SessionStatus,
         metadata: Mapping[str, object] | None = None,
     ) -> SessionRecord:
-        previous = self._records[session_id]
+        previous = self._repository.get(session_id)
         self._ensure_transition(previous.status, status)
         record = replace(previous, status=status)
-        self._records[session_id] = record
+        self._repository.transition(previous, record)
         self._record_event(record, previous.status, status, metadata)
         return record
 
     def get(self, session_id: str) -> SessionRecord:
-        return self._records[session_id]
+        return self._repository.get(session_id)
 
     def for_increment(self, run_id: str, increment_id: str) -> tuple[SessionRecord, ...]:
-        return tuple(record for record in self._records.values() if record.request.run_id == run_id and record.request.increment_id == increment_id)
+        return tuple(record for record in self._repository.all() if record.request.run_id == run_id and record.request.increment_id == increment_id)
+
+    def uncertain_dispatches(self) -> tuple[SessionRecord, ...]:
+        return self._repository.uncertain()
+
+    def reconcile_dispatch(self, session_id: str, *, external_id: str, reason: str) -> SessionRecord:
+        previous = self.get(session_id)
+        record = self._repository.reconcile(session_id, external_id=external_id, reason=reason)
+        self._record_event(record, previous.status, record.status, {"reconciliation_reason": reason})
+        return record
 
     @classmethod
     def _ensure_transition(cls, previous: SessionStatus, status: SessionStatus) -> None:
