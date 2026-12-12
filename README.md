@@ -323,9 +323,11 @@ The project intentionally keeps the engine dependency-free. Packaging helpers ma
 
 ## Status
 
-Version 0.5.0 adds automatic semantic-memory wiring, installation diagnostics,
-and task-aware, reproducible external skill resolution on top of the governed
-execution, diagnosis, replay, and evolution runtime. Organization-specific
+Version 0.6.0 adds problem-centric Discovery, governed SDD, fingerprinted
+handoff, evidence and specification drift checks, and upstream decision
+benchmarks on top of the existing semantic memory and execution runtime.
+Installed distribution acceptance is exercised in CI; live comparative
+agent efficacy is not yet established. Organization-specific
 credentials, domain packs, evaluators, and tracker adapters stay outside the core.
 
 ## License
