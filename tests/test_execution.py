@@ -2,6 +2,8 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from specjam.capabilities import ExecutionCapabilities
 
 from specjam.execution import (
     CommandExecutionHarness,
@@ -39,7 +41,8 @@ class ExecutionTests(unittest.TestCase):
         self.assertIn("[trail://old/1]", prompt)
         self.assertIn("Do not claim success without verification", prompt)
 
-    def test_command_harness_normalizes_codex_jsonl(self):
+    @patch("specjam.capabilities.validate_profile", return_value=ExecutionCapabilities(True, False, False, "fixture"))
+    def test_command_harness_normalizes_codex_jsonl(self, _capabilities):
         script = (
             "import json,sys; sys.stdin.read(); "
             "print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'done'}})); "
@@ -57,7 +60,8 @@ class ExecutionTests(unittest.TestCase):
             self.assertEqual(result.usage.output_tokens, 2)
             self.assertEqual(result.evidence[0].ref, f"execution://{result.execution_id}/stdout")
 
-    def test_failed_process_is_preserved_with_logs(self):
+    @patch("specjam.capabilities.validate_profile", return_value=ExecutionCapabilities(True, False, False, "fixture"))
+    def test_failed_process_is_preserved_with_logs(self, _capabilities):
         with tempfile.TemporaryDirectory() as directory:
             harness = CommandExecutionHarness(
                 CommandProfile("local", (sys.executable, "-c", "import sys; print('tests failed'); sys.exit(7)")),
@@ -68,7 +72,8 @@ class ExecutionTests(unittest.TestCase):
             self.assertEqual(result.exit_code, 7)
             self.assertIn("tests failed", result.summary)
 
-    def test_unavailable_command_becomes_a_normalized_failure(self):
+    @patch("specjam.capabilities.validate_profile", return_value=ExecutionCapabilities(True, False, False, "fixture"))
+    def test_unavailable_command_becomes_a_normalized_failure(self, _capabilities):
         with tempfile.TemporaryDirectory() as directory:
             harness = CommandExecutionHarness(
                 CommandProfile("missing", ("specjam-command-that-does-not-exist",)),
@@ -89,14 +94,14 @@ class ExecutionTests(unittest.TestCase):
             return {"id": "devin-1", "status": "completed", "output": "PR ready", "acu_consumed": 1.5}
 
         harness = DevinExecutionHarness("org-1", lambda: "secret-token", transport=transport)
-        execution_id = harness.start(session_request("devin"))
-        self.assertEqual(execution_id, "devin-1")
-        self.assertEqual(harness.status(execution_id), "succeeded")
-        result = harness.result(execution_id)
+        with self.assertRaisesRegex(ValueError, "remote capability enforcement"):
+            harness.start(session_request("devin"))
+        self.assertEqual(calls, [])
+        result = harness.result("devin-1")
         self.assertEqual(result.summary, "PR ready")
         self.assertEqual(result.usage.cost, 1.5)
-        self.assertEqual(calls[0][1], "https://api.devin.ai/v3/organizations/org-1/sessions")
         self.assertNotIn("secret-token", json.dumps(result.to_dict()))
+
 
 
 if __name__ == "__main__":

@@ -274,3 +274,20 @@ approves the specification, not every command or repository change. Local state
 and environment must be protected by the operator. Provider read-only enforcement,
 restricted artifact authorship, remote attestation and trusted scope grants remain
 future work. Devin writable dispatch remains blocked.
+
+
+## Provider capability boundary
+
+Built-in local dispatch accepts only the allowlisted Codex argv profile
+(read-only or workspace-write after signed BUILD approval), and the Claude
+profile with tools disabled for advisory sessions. Unknown profiles, extra
+arguments and environment overrides fail before process creation. Devin
+dispatch is temporarily blocked pending verified remote capability enforcement.
+Custom adapters must be integrated through a separately trusted host boundary.
+These checks validate configuration, not the installed binary, global provider
+settings, network policy or actual OS confinement.
+
+Prompt context is serialized as untrusted reference data; this reduces
+instruction confusion but does not guarantee resistance to prompt injection.
+Do not pass secrets to agents. Scoped artifact authorship and per-tool
+authorization remain unresolved; read-only stages return proposals.
