@@ -25,6 +25,11 @@ def inspect_runtime(root):
                     raise ValueError("database integrity")
                 sessions["uncertain"], sessions["writers"] = db.execute(
                     "SELECT COALESCE(SUM(dispatch_pending),0), COALESCE(SUM(writer),0) FROM sessions").fetchone()
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='external_writer'").fetchone():
+                    row = db.execute("SELECT owner, kind FROM external_writer").fetchone()
+                    if row:
+                        sessions["writers"] += 1
+                        sessions["external_writer"] = {"owner": row[0], "kind": row[1]}
             if sessions["uncertain"]:
                 issues.append("uncertain_dispatch")
         except (OSError, sqlite3.Error, ValueError):
