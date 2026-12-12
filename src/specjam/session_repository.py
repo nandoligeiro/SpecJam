@@ -16,6 +16,7 @@ class SessionRepository:
             db.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, record TEXT NOT NULL, dispatch_pending INTEGER NOT NULL DEFAULT 0, writer INTEGER NOT NULL DEFAULT 0)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS single_writer ON sessions(writer) WHERE writer=1")
             db.execute("CREATE TABLE IF NOT EXISTS reconciliation (id TEXT, external_id TEXT, reason TEXT)")
+            db.execute("CREATE TABLE IF NOT EXISTS external_writer (slot INTEGER PRIMARY KEY CHECK(slot=1), owner TEXT NOT NULL, kind TEXT NOT NULL)")
 
     @contextmanager
     def transaction(self):
@@ -63,6 +64,8 @@ class SessionRepository:
 
     def reserve(self, previous):
         with self.transaction() as db:
+            if not previous.request.policy.read_only and db.execute("SELECT 1 FROM external_writer").fetchone():
+                raise ValueError("another writable operation holds the repository reservation")
             try:
                 cursor = db.execute("UPDATE sessions SET dispatch_pending=1, writer=? WHERE id=? AND record=? AND dispatch_pending=0",
                                     (int(not previous.request.policy.read_only), previous.session_id, self.encode(previous)))
@@ -106,3 +109,22 @@ class SessionRepository:
             db.execute("INSERT INTO reconciliation VALUES (?, ?, ?)", (session_id, external_id, reason))
             db.execute("UPDATE sessions SET record=?, dispatch_pending=0 WHERE id=?", (self.encode(updated), session_id))
             return updated
+
+    def acquire_writer(self, kind, owner):
+        """Reserve repository writes outside managed session lifecycle."""
+        if kind not in {"execution", "artifact"} or not owner:
+            raise ValueError("invalid writer identity")
+        with self.transaction() as db:
+            if db.execute("SELECT 1 FROM sessions WHERE writer=1").fetchone() or db.execute("SELECT 1 FROM external_writer").fetchone():
+                raise ValueError("another writable operation holds the repository reservation")
+            db.execute("INSERT INTO external_writer VALUES (1, ?, ?)", (owner, kind))
+
+    def release_writer(self, owner):
+        with self.transaction() as db:
+            if db.execute("DELETE FROM external_writer WHERE owner=?", (owner,)).rowcount != 1:
+                raise ValueError("writer reservation identity mismatch")
+
+    def external_writer(self):
+        with self.transaction() as db:
+            row = db.execute("SELECT owner, kind FROM external_writer WHERE slot=1").fetchone()
+            return {"owner": row[0], "kind": row[1]} if row else None
