@@ -100,9 +100,11 @@ def apply(root, slug, graph, stage, name, content, *, expected_sha256, proposed_
     root = Path(root).resolve()
     work = _scope(root, slug, graph, stage, name)
     path = work / name
-    lock = work / ".artifact-write.lock"
-    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    os.close(fd)
+    from .session_repository import SessionRepository
+    from uuid import uuid4
+    repository = SessionRepository(root / ".specjam/state/sessions.sqlite3")
+    owner = "artifact-" + uuid4().hex
+    repository.acquire_writer("artifact", owner)
     temporary = None
     try:
         report = prepare(root, slug, graph, stage, name, content)
@@ -139,4 +141,4 @@ def apply(root, slug, graph, stage, name, content, *, expected_sha256, proposed_
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
-        lock.unlink(missing_ok=True)
+        repository.release_writer(owner)
