@@ -254,3 +254,23 @@ four initial Markdown files for ordinary work and five for design-required work.
 Acceptance fixtures exercise a real local Git documentation change and the
 conditional design gate. They are not live agent benchmarks. Remote dispatch,
 trusted approval provisioning and authenticated test evidence remain release risks.
+
+
+## Trusted dispatch boundary
+
+Writable managed sessions require canonical Delivery BUILD identity, the registered
+specification fingerprint, context and design preflight, and a trusted signed
+specification commit. Configure SPECJAM_TRUSTED_SIGNER and SPECJAM_APPROVAL_COMMIT
+outside agent-controlled requests. Missing configuration denies writable dispatch.
+Read-only sessions need no signature. Risk classification is recorded but does
+not yet waive signed approval for small writes: scope enforcement must precede
+such a relaxation. Discovery, non-build Delivery and Postmortem runtime sessions
+are advisory/read-only; authoring their artifacts requires a separate trusted
+writer or operator. Existing arbitrary writable execution requests must migrate.
+
+This is an application-level authorization check, not an OS security boundary.
+The fingerprint identifies the request inspected at dispatch; the signature
+approves the specification, not every command or repository change. Local state
+and environment must be protected by the operator. Provider read-only enforcement,
+restricted artifact authorship, remote attestation and trusted scope grants remain
+future work. Devin writable dispatch remains blocked.
