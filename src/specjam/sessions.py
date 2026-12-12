@@ -128,7 +128,9 @@ class SessionTrailStore:
         self.path = Path(path)
 
     def append(self, event: SessionEvent) -> None:
+        from .audit_ledger import AuditLedger
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        AuditLedger(self.path.with_suffix(self.path.suffix + ".sqlite3")).append(event.to_dict())
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(event.to_dict(), sort_keys=True) + "\n")
 
