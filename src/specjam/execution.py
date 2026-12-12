@@ -259,6 +259,7 @@ class _ProcessRun:
     stderr_handle: Any
     request: SessionRequest
     cancelled: bool = False
+    authorization: Mapping[str, object] = field(default_factory=dict)
 
 
 class CommandExecutionHarness:
@@ -335,7 +336,7 @@ class CommandExecutionHarness:
         started_at = _now()
         self._runs[execution_id] = _ProcessRun(
             process, started_at, time.monotonic(), stdout_path, stderr_path,
-            stdout_handle, stderr_handle, request,
+            stdout_handle, stderr_handle, request, authorization=authorization,
         )
         return execution_id
 
@@ -400,6 +401,7 @@ class CommandExecutionHarness:
                 "provider": self.name,
                 "run_id": run.request.run_id,
                 "increment_id": run.request.increment_id,
+                "authorization": dict(run.authorization),
             },
         )
 
