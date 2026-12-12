@@ -260,6 +260,7 @@ class _ProcessRun:
     request: SessionRequest
     cancelled: bool = False
     authorization: Mapping[str, object] = field(default_factory=dict)
+    writer_owner: str | None = None
 
 
 class CommandExecutionHarness:
@@ -284,6 +285,12 @@ class CommandExecutionHarness:
         self._completed: dict[str, ExecutionOutcome] = {}
 
     def start(self, request: SessionRequest) -> str:
+        return self._start(request, managed_session_id=None)
+
+    def start_managed(self, request: SessionRequest, session_id: str) -> str:
+        return self._start(request, managed_session_id=session_id)
+
+    def _start(self, request: SessionRequest, managed_session_id: str | None) -> str:
         from .execution_authorization import authorize_session
         from .operational import validate_budget
         validate_budget(request.policy)
@@ -292,6 +299,24 @@ class CommandExecutionHarness:
         capabilities = validate_profile(self.profile, request)
         authorization["capabilities"] = capabilities.to_dict()
         execution_id = _execution_id(self.name, request)
+        prompt = self.prompt_renderer(request)
+        writer_owner = None
+        if not request.policy.read_only:
+            from .session_repository import SessionRepository
+            repository = SessionRepository(self.workdir / ".specjam/state/sessions.sqlite3")
+            if managed_session_id is None:
+                writer_owner = execution_id
+                repository.acquire_writer("execution", writer_owner)
+            else:
+                repository.verify_managed_reservation(managed_session_id, request)
+            # Recheck the contract after acquiring the reservation.
+            try:
+                authorization = authorize_session(request, self.workdir)
+                authorization["capabilities"] = capabilities.to_dict()
+            except Exception:
+                if writer_owner:
+                    repository.release_writer(writer_owner)
+                raise
         run_dir = self.state_dir / execution_id
         run_dir.mkdir(parents=True, exist_ok=False)
         stdout_path, stderr_path = run_dir / "stdout.jsonl", run_dir / "stderr.log"
@@ -330,15 +355,16 @@ class CommandExecutionHarness:
                 ),),
                 metadata={"provider": self.name, "failure": "command_unavailable"},
             )
+            if writer_owner:
+                repository.release_writer(writer_owner)
             return execution_id
-        prompt = self.prompt_renderer(request)
         if process.stdin is not None:
             process.stdin.write(prompt)
             process.stdin.close()
         started_at = _now()
         self._runs[execution_id] = _ProcessRun(
             process, started_at, time.monotonic(), stdout_path, stderr_path,
-            stdout_handle, stderr_handle, request, authorization=authorization,
+            stdout_handle, stderr_handle, request, authorization=authorization, writer_owner=writer_owner,
         )
         return execution_id
 
@@ -377,6 +403,10 @@ class CommandExecutionHarness:
                 metadata={"provider": self.name},
             )
         _close_run_handles(run)
+        if run.writer_owner:
+            from .session_repository import SessionRepository
+            SessionRepository(self.workdir / ".specjam/state/sessions.sqlite3").release_writer(run.writer_owner)
+            run.writer_owner = None
         status = ExecutionStatus.CANCELLED if run.cancelled else (
             ExecutionStatus.SUCCEEDED if code == 0 else ExecutionStatus.FAILED
         )
