@@ -68,8 +68,10 @@ def _validate(root, work, graph, stage, name, content):
             from .delivery_assurance import assess_delivery
             spec = _read(work / "02-spec.md").decode("utf-8")
             build = content if stage == "build" else _read(work / "04-build.md").decode("utf-8")
+            from .baseline import baseline, baseline_origin
+            baseline(root, work)
             assess_delivery(spec, build, content if stage == "validate" else None, root,
-                            require_test_outcomes=stage == "validate")
+                            require_test_outcomes=stage == "validate", base_commit=baseline_origin(root, work))
         elif stage == "context":
             if any(line.startswith(("Discovery source:", "Discovery SHA256:")) for line in
                    (content + "\n" + _read(work / name).decode("utf-8")).splitlines()):
@@ -107,15 +109,23 @@ def apply(root, slug, graph, stage, name, content, *, expected_sha256, proposed_
         if report["expected_sha256"] != expected_sha256 or report["proposed_sha256"] != proposed_sha256:
             raise ValueError("artifact proposal changed; review again")
         if graph == "delivery" and stage == "spec":
-            from .baseline import baseline
-            try:
-                registered = baseline(root, work)
-            except ValueError as exc:
-                if "not registered" not in str(exc).lower():
-                    raise
-            else:
-                if registered != specification_digest(parse_markdown_spec(content)):
-                    raise ValueError("registered specification must use controlled revision")
+            # Inspect the registry directly: an unfilled scaffold is not a valid
+            # specification yet, and another feature may already have a baseline.
+            from contextlib import closing
+            import sqlite3
+            db = root / ".specjam/runs/baselines.sqlite3"
+            if db.exists():
+                if db.is_symlink():
+                    raise ValueError("unsafe baseline registry")
+                with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as connection:
+                    row = connection.execute("SELECT digest, document FROM baseline WHERE feature=?",
+                        (work.relative_to(root).as_posix(),)).fetchone()
+                if row is not None:
+                    import json
+                    if specification_digest(json.loads(row[1])) != row[0]:
+                        raise ValueError("stored baseline integrity failure")
+                    if row[0] != specification_digest(parse_markdown_spec(content)):
+                        raise ValueError("registered specification must use controlled revision")
         with tempfile.NamedTemporaryFile(dir=work, delete=False) as handle:
             temporary = Path(handle.name)
             handle.write(content.encode("utf-8"))
