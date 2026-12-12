@@ -91,7 +91,7 @@ class GraphEngineTests(unittest.TestCase):
 
     def test_postmortem_requires_root_cause_before_actions(self):
         postmortem = load_graph(GRAPH_DIR / "postmortem-graph.json")
-        causes = route(postmortem, RouteState("root-cause", frozenset({"05-hypotheses.md", "06-root-cause.md"})))
+        causes = route(postmortem, RouteState("root-cause", frozenset({"02-root-cause.md"})))
         self.assertTrue(causes.may_advance)
         self.assertEqual(causes.next_stage, "actions")
         self.assertEqual(causes.reviewers, ("observability", "architecture"))
