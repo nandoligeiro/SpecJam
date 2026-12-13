@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-12
+
+### Trusted engineering controls
+
+- Centralized execution authorization around canonical stage and reviewer identities, registered specification baselines, and signed approval for writable BUILD.
+- Restricted built-in provider profiles and separated untrusted context from execution instructions. Remote Devin dispatch remains disabled pending verified enforcement.
+- Added tamper-evident SQLite audit chains, execution log fingerprints, and stronger immutable skill resolution.
+- Persisted session state and dispatch reservations in repository-local SQLite; added optimistic concurrency, single-writer coordination, and explicit reconciliation of uncertain dispatches.
+- Unified writer reservations across managed local execution, direct built-in execution/replay, and artifact application.
+- Added scoped, operator-reviewed artifact proposals with content fingerprints, structural validation, and atomic replacement; connected advisory outcomes to proposal preparation.
+- Added optional OpenTelemetry instrumentation, duration and retry controls, reported-cost assessment, and expanded read-only runtime diagnostics.
+- Added a threat model, conservative enterprise assurance report, and regression tests for invalid authorization, duplicate dispatch, state tampering, and false readiness.
+- Aligned Postmortem's canonical graph with its existing four-document scaffold. Fixed isolated read-only Codex benchmark profile compatibility.
+
+### Compatibility and limitations
+
+- Upgrade with `uv tool upgrade specjam`, then run `specjam update` and `specjam verify`. Review preserved custom definitions; legacy incident documents are not migrated or deleted automatically.
+- No new mandatory per-feature documents or external services. SQLite runtime state is local; preserve and protect it when upgrading.
+- Codex BUILD requires signed approval; Claude is advisory-only with tools disabled. Devin Cloud dispatch is blocked. Local provider profiles are not independent sandbox attestation.
+- Cost enforcement is post-execution, timeouts are not hard process deadlines, and direct reservation recovery remains manual. Audit projections, external checkpoints, test authenticity, authenticated approval and full mutation coordination remain incomplete.
+- Controlled pilots only: `specjam assurance` reports known production blockers and never grants production authorization. Live-provider acceptance has not been established.
+
 ## 0.6.0 — 2026-12-11
 
 - Introduced a problem-centric Discovery flow: understand, investigate, decide, with stop, investigate or deliver outcomes and fingerprinted Delivery handoff.
