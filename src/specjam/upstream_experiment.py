@@ -107,7 +107,7 @@ def main(argv=None):
             profile = CommandProfile.codex(sandbox="read-only") if args.provider == "codex" else CommandProfile.claude()
             # Explicit model selection. Claude tools are disabled for this experiment.
             argv = profile.argv
-            argv = (*argv[:-1], "--model", args.model, argv[-1]) if args.provider == "codex" else (*argv, "--model", args.model, "--tools=")
+            argv = (*argv[:-1], "--skip-git-repo-check", "--model", args.model, argv[-1]) if args.provider == "codex" else (*argv, "--model", args.model, "--tools=")
             profile = CommandProfile(profile.name, argv, profile.prompt_via_stdin, profile.environment)
             result = collect(lambda directory: CommandExecutionHarness(
                 profile, workdir=directory, state_dir=args.state_dir.resolve(), prompt_renderer=render_prompt),

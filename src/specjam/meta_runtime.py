@@ -141,7 +141,7 @@ class MetaHarnessRuntime:
         design_required: bool | None = None,
     ) -> IncrementPlan:
         node = graph.nodes[stage]
-        delivery_metadata = {}
+        delivery_metadata = {"feature_dir": feature_dir} if feature_dir is not None else {}
         if graph.id == "delivery" and stage == "build" and feature_dir is not None:
             from .baseline import baseline
             root = self.sessions.repository_root
@@ -357,6 +357,28 @@ class MetaHarnessRuntime:
             )
         report = self.diagnosis.diagnose(outcome)
         return IncrementExecution(current, outcome, report)
+
+    def prepare_artifact_proposal(self, session_id: str, artifact: str, *, outcome: ExecutionOutcome) -> dict:
+        """Validate a completed advisory result without writing to the workspace."""
+        from .artifact_writer import prepare
+        from pathlib import Path
+        session = self.sessions.get(session_id)
+        request = session.request
+        if request.role != "implementation" or not request.policy.read_only:
+            raise ValueError("artifact proposal requires an advisory author session")
+        if outcome.status is not ExecutionStatus.SUCCEEDED or outcome.execution_id != session.harness_session_id:
+            raise ValueError("proposal requires matching successful execution")
+        # Read the result from the configured adapter; never trust a supplied summary alone.
+        observed = self.sessions.execution_result(session_id)
+        if not isinstance(observed, ExecutionOutcome) or observed.status is not ExecutionStatus.SUCCEEDED or observed.execution_id != outcome.execution_id or observed.summary != outcome.summary:
+            raise ValueError("proposal differs from recorded execution")
+        directory = request.metadata.get("feature_dir")
+        if not isinstance(directory, str):
+            raise ValueError("artifact proposal requires feature workspace")
+        path = Path(directory)
+        if path.parts[:2] != (".specjam", "work") or len(path.parts) != 3:
+            raise ValueError("artifact proposal requires canonical workspace")
+        return prepare(self.sessions.repository_root, path.name, request.metadata["graph"], request.metadata["stage"], artifact, observed.summary)
 
     def evaluate_harness_candidate(
         self,

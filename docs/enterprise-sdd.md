@@ -403,3 +403,20 @@ worktrees with independent state databases, subprocess descendants, or a hostile
 local process. Install/update, scaffold, handoff and baseline operations are
 not yet all coordinated. Approval still binds the specification rather than
 a full execution scope. Recovery of direct reservations requires further work.
+
+
+## Provider compatibility and acceptance
+
+The runtime can prepare a reviewed artifact proposal from a successful
+advisory execution using prepare_artifact_proposal. It checks the persisted
+session and the adapter's observed outcome, then invokes the scoped writer
+validation. Applying the proposal remains an explicit trusted host action.
+Postmortem's canonical graph now uses the existing four scaffold documents;
+synthesis reviews rather than overwrites them. Existing legacy incident
+documents are not automatically migrated or deleted.
+
+The isolated Codex benchmark supports the non-Git workspace flag only in
+read-only mode. This is a profile compatibility fix, not a live provider
+validation. Devin remote dispatch remains blocked: no independently verified
+capability enforcement is available in the built-in adapter. Acceptance tests
+use a simulated provider and do not certify real provider isolation.
