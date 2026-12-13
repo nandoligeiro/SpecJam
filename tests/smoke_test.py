@@ -61,6 +61,12 @@ with tempfile.TemporaryDirectory(prefix="specjam-consumer-") as directory:
 
     cli("install")
     cli("verify")
+    assurance = json.loads(cli("assurance", expected=3))
+    assert assurance["production_decision"] == "NO_GO"
+    assert assurance["production_authorized"] is False
+    cli("flow", "scaffold", "--flow", "postmortem", "--slug", "incident")
+    incident = root / ".specjam/work/incident"
+    assert {p.name for p in incident.glob("*.md")} == {"01-triage.md", "02-root-cause.md", "03-actions.md", "04-follow-up.md"}
     cli("flow", "scaffold", "--flow", "discovery", "--slug", "initiative")
     upstream = root / ".specjam/work/initiative"
     assert len(list(upstream.glob("*.md"))) == 3
