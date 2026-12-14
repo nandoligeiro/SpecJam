@@ -13,8 +13,14 @@ Its core capabilities are:
 - **Governed memory**: migratable SQLite records, vector and lexical recall, explainable ranking, lifecycle feedback, bounded context, and mandatory provenance.
 - **Governed learning**: evaluated experience, explicit reflection candidates, and deterministic promotion into episodic or semantic memory.
 - **Adaptive harness composition**: task-aware memory routing, versioned runtime policies, bounded optimization, and regression-gated evolution.
-- **Portable execution**: normalized Codex and Claude Code CLI adapters plus a Devin v3 API adapter, without vendor SDKs in the core.
+- **Governed execution**: built-in Codex and Claude Code profiles with explicit capability restrictions, durable session coordination, and a Devin v3 adapter whose remote dispatch is blocked pending verified enforcement.
 - **Diagnosis and replay**: evidenced failure attribution, immutable trajectories, exact-request replay, and comparative harness benchmarks.
+
+## 0.7.0 — Trusted Engineering Meta-Harness
+
+This release introduces deterministic execution authorization, tamper-evident local audit records, durable session coordination, governed artifact proposals, optional telemetry, execution budgets and enterprise readiness diagnostics. It retains a single engineering operating model and the existing lean artifact set.
+
+**Readiness:** intended for controlled evaluation and pilots. Codex writable BUILD requires signed specification approval; Claude is advisory-only with tools disabled; Devin Cloud dispatch remains blocked. Live provider isolation, authenticated evidence, complete mutation coordination, and independent enterprise acceptance are not established. Run `specjam assurance` to inspect known blockers; `NO_GO` is expected for unrestricted production use. See [enterprise SDD](docs/enterprise-sdd.md) and the [threat model](docs/threat-model.md).
 
 ## Quick start
 
@@ -33,7 +39,7 @@ documentation and environments that deliberately do not use semantic memory.
 To pin the current release explicitly:
 
 ```bash
-uvx --from 'specjam==0.6.0' specjam --help
+uvx --from 'specjam==0.7.0' specjam --help
 ```
 
 For a source checkout, `uv run` keeps the package isolated and reproducible:
