@@ -115,6 +115,7 @@ class SemanticRuntimeTests(unittest.TestCase):
 
             self.assertIsNotNone(runtime.memory)
             self.assertIsNotNone(runtime.embedder)
+            self.assertIsNotNone(runtime.learning)
             self.assertTrue(runtime.memory_policy.enabled)
 
 

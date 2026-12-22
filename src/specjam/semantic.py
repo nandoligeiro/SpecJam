@@ -78,6 +78,11 @@ class SemanticRuntime:
         return value
 
     @property
+    def workspace_scope(self) -> str:
+        from .workspace_learning import workspace_scope
+        return workspace_scope(self.root.parent)
+
+    @property
     def enabled(self) -> bool:
         return bool(self.memory_config.get("enabled", True))
 
@@ -198,12 +203,9 @@ class SemanticRuntime:
             text=request.objective,
             top_k=top_k,
             min_score=min_score,
-            graph_id=_optional_text(request.metadata.get("graph")),
-            stage=_optional_text(request.metadata.get("stage")),
-            role=request.role,
             exclude_run_id=request.run_id,
             project=_optional_text(request.metadata.get("project")),
-            repository=_optional_text(request.metadata.get("repository")),
+            repository=_optional_text(request.metadata.get("repository")) or self.workspace_scope,
             max_context_characters=max_characters,
         ))
         recalled = tuple(SessionContextItem(

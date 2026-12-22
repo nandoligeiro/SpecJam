@@ -30,6 +30,10 @@ gates or required reviews.
 - Reviewers return findings and evidence; one synthesis step is the only writer.
 - Preserve failed or blocked results instead of silently advancing the graph.
 
+## Continuous learning
+
+Follow the continuous workspace learning contract in `.specjam/WORKSPACE.md`. Recall before engineering work; propose and record reviewed, evidenced lessons at closure. Never self-approve learning or persist raw chats.
+
 ## Engineering rules
 
 - Keep domain policy independent from frameworks and external systems.

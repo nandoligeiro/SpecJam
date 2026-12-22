@@ -1,12 +1,99 @@
 {
-  "routing": {"name": "specjam-daily-loop", "description": "Classifies work proportionally and records a durable daily loop.", "triggers": ["lookup", "small change", "daily work", "triage"], "anti_triggers": ["unbounded critical change without delivery handoff"]},
+  "routing": {
+    "name": "specjam-daily-loop",
+    "description": "Classifies work proportionally and records a durable daily loop.",
+    "triggers": [
+      "lookup",
+      "small change",
+      "daily work",
+      "triage"
+    ],
+    "anti_triggers": [
+      "unbounded critical change without delivery handoff"
+    ]
+  },
   "workflow": [
-    {"id": "capture", "objective": "Record the request", "action": "Capture context and evidence", "verify": "The request is durable", "next": ["classify"]},
-    {"id": "classify", "objective": "Choose effort", "action": "Assign L0-L3", "verify": "The level and next flow are explicit", "next": ["route"]},
-    {"id": "route", "objective": "Keep ceremony proportional", "action": "Use daily only for read-only L0, delivery for L1/L2, discovery then delivery for L3", "verify": "No repository change bypasses delivery", "next": ["record"]},
-    {"id": "record", "objective": "Leave durable context", "action": "Write result, decisions, evidence, and blockers", "verify": "An auditable daily record exists", "next": []}
+    {
+      "id": "capture",
+      "objective": "Record the request",
+      "action": "Capture context and evidence",
+      "verify": "The request is durable",
+      "next": [
+        "classify"
+      ]
+    },
+    {
+      "id": "classify",
+      "objective": "Choose effort",
+      "action": "Assign L0-L3",
+      "verify": "The level and next flow are explicit",
+      "next": [
+        "recall"
+      ]
+    },
+    {
+      "id": "recall",
+      "objective": "Recall relevant workspace experience",
+      "action": "Run learning recall for the coordinating agent",
+      "verify": "Relevant cited context or explicit unavailable status",
+      "next": [
+        "route"
+      ]
+    },
+    {
+      "id": "route",
+      "objective": "Keep ceremony proportional",
+      "action": "Use daily only for read-only L0, delivery for L1/L2, discovery then delivery for L3",
+      "verify": "No repository change bypasses delivery",
+      "next": [
+        "record"
+      ]
+    },
+    {
+      "id": "record",
+      "objective": "Leave durable context",
+      "action": "Write result, decisions, evidence, and blockers",
+      "verify": "An auditable daily record exists",
+      "next": [
+        "learn"
+      ]
+    },
+    {
+      "id": "learn",
+      "objective": "Preserve reviewed experience",
+      "action": "Propose lessons, fingerprint evidence, obtain operator review and submit learning complete",
+      "verify": "Receipt reports promotion or explicit unavailable/rejected status",
+      "next": []
+    }
   ],
-  "semantics": {"invariants": ["All repository changes require delivery", "external posting needs human confirmation"], "decisions": ["classification remains deterministic and overrideable with explicit signals"], "safety_rules": ["keep run context local by default"], "rollback": ["reopen as delivery when risk increases"]},
-  "attachments": [{"id": "classification", "kind": "resource", "path": "src/specjam/classification.py", "required": true, "scope": "skill"}],
-  "outputs": ["classification", "daily record", "handoff when required"]
+  "semantics": {
+    "invariants": [
+      "All repository changes require delivery",
+      "external posting needs human confirmation",
+      "Never self-approve learning or persist raw conversation history"
+    ],
+    "decisions": [
+      "classification remains deterministic and overrideable with explicit signals"
+    ],
+    "safety_rules": [
+      "keep run context local by default"
+    ],
+    "rollback": [
+      "reopen as delivery when risk increases"
+    ]
+  },
+  "attachments": [
+    {
+      "id": "classification",
+      "kind": "resource",
+      "path": "src/specjam/classification.py",
+      "required": true,
+      "scope": "skill"
+    }
+  ],
+  "outputs": [
+    "classification",
+    "daily record",
+    "handoff when required"
+  ]
 }
