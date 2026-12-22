@@ -34,6 +34,7 @@ class Experience:
     outcome_ref: str
     project: str | None = None
     repository: str | None = None
+    recorded_at: str | None = None
 
     def __post_init__(self) -> None:
         for name in ("run_id", "increment_id", "graph_id", "stage", "objective", "outcome_ref"):
@@ -149,6 +150,7 @@ class LearningLoop:
                 state=MemoryState.VALIDATED,
                 confidence=candidate.confidence,
                 metadata=metadata,
+                **({"created_at": experience.recorded_at} if experience.recorded_at else {}),
             )
             self.memory.add(record)
             promoted.append(record)
