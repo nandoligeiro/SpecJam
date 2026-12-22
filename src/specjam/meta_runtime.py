@@ -89,6 +89,7 @@ class MetaHarnessRuntime:
         self.planner = planner or HarnessPlanner()
         self.evolution_gate = evolution_gate or EvolutionGate()
         self.diagnosis = diagnosis or DiagnosisEngine()
+        self.workspace_repository: str | None = None
 
     @classmethod
     def from_workspace(
@@ -117,13 +118,16 @@ class MetaHarnessRuntime:
         store = semantic_runtime.connect() if status.operational else None
         embedder = semantic_runtime.embedder() if status.operational else None
         resolver = skills or SkillResolver.from_config(path, offline=True)
-        return cls(
+        runtime = cls(
             sessions,
             resolver,
             memory=store,
             embedder=embedder,
             memory_policy=policy,
+            learning=LearningLoop(store, embedder) if store is not None else None,
         )
+        runtime.workspace_repository = semantic_runtime.workspace_scope
+        return runtime
 
     def plan_increment(
         self,
@@ -140,6 +144,7 @@ class MetaHarnessRuntime:
         feature_dir: str | None = None,
         design_required: bool | None = None,
     ) -> IncrementPlan:
+        repository = repository or self.workspace_repository
         node = graph.nodes[stage]
         delivery_metadata = {"feature_dir": feature_dir} if feature_dir is not None else {}
         if graph.id == "delivery" and stage == "build" and feature_dir is not None:
@@ -458,7 +463,7 @@ class MetaHarnessRuntime:
             top_k=top_k,
             min_score=min_score,
             kinds=policy.kinds,
-            graph_id=graph_id,
+            graph_id=None if repository else graph_id,
             project=project,
             repository=repository,
             exclude_run_id=None if policy.include_current_run else run_id,
