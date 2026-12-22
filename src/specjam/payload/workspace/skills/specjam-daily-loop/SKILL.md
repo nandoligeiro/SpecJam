@@ -30,3 +30,7 @@ Activate at the natural-language entry point. Use L0 for lookup and explanation,
 ## Attachments
 
 - Classification implementation: `src/specjam/classification.py`
+
+## Workspace learning
+
+The coordinating agent follows the continuous learning contract in WORKSPACE.md, including recall before engineering work and reviewed receipt completion for reusable evidenced lessons. Do not learn from casual conversation or seed independent reviewers.
