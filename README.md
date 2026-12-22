@@ -339,3 +339,7 @@ credentials, domain packs, evaluators, and tracker adapters stay outside the cor
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+## Continuous learning from the developer workspace
+
+The provider-neutral `specjam learning recall` and `specjam learning complete` commands connect workspace sessions to reviewed experience and feedback. An agent retrieves bounded local context before working and submits a reviewed learning receipt after an outcome; it does not scrape conversation history. See [workspace learning](src/specjam/payload/workspace/references/workspace-learning.md) for the receipt schema and trust boundaries.
