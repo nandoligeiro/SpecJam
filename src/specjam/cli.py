@@ -276,6 +276,20 @@ def build_parser() -> argparse.ArgumentParser:
     skills_verify = skill_commands.add_parser("verify", help="verify locked skill hashes")
     _add_skill_provider_options(skills_verify)
 
+    learning = commands.add_parser("learning", help="reviewed workspace learning and recall")
+    learn_commands = learning.add_subparsers(dest="learning_command", required=True)
+    learn_recall = learn_commands.add_parser("recall", help="retrieve workspace memories before work")
+    learn_recall.add_argument("--objective", required=True)
+    learn_recall.add_argument("--run-id", required=True)
+    learn_evidence = learn_commands.add_parser("evidence", help="fingerprint reviewed evidence")
+    learn_evidence.add_argument("paths", nargs="+")
+    learn_complete = learn_commands.add_parser("complete", help="submit an operator-reviewed receipt as JSON on stdin")
+    learn_receipts = learn_commands.add_parser("receipts", help="list local reviewed receipt identifiers")
+    learn_retry = learn_commands.add_parser("retry", help="retry a journaled receipt after an interrupted projection")
+    learn_retry.add_argument("receipt_id")
+    for command in (learn_recall, learn_evidence, learn_complete, learn_receipts, learn_retry):
+        command.add_argument("--target", default=".")
+
     memory = commands.add_parser("memory", help="manage the SQLite retrieval projection")
     memory_commands = memory.add_subparsers(dest="memory_command", required=True)
     memory_prepare = memory_commands.add_parser("prepare", help="download and verify the local embedding model")
@@ -612,6 +626,31 @@ def main(argv: list[str] | None = None) -> int:
         errors = resolver.verify()
         _emit({"valid": not errors, "errors": list(errors)})
         return 0 if not errors else 1
+    if args.command == "learning":
+        from .workspace_learning import WorkspaceLearning, evidence_ref, MAX_RECEIPT_BYTES
+        from .embeddings import LocalEmbeddingUnavailable
+        import sqlite3
+        try:
+            root = Path(args.target).resolve()
+            if args.learning_command == "evidence":
+                _emit([evidence_ref(root, path) for path in args.paths])
+                return 0
+            workspace = WorkspaceLearning(SemanticRuntime(root / ".specjam" / "config.json"))
+            if args.learning_command == "recall":
+                _emit(workspace.recall(args.objective, args.run_id))
+            elif args.learning_command == "receipts":
+                _emit({"receipts": workspace.receipts()})
+            elif args.learning_command == "retry":
+                _emit(workspace.retry(args.receipt_id))
+            else:
+                raw = sys.stdin.buffer.read(MAX_RECEIPT_BYTES + 1)
+                if len(raw) > MAX_RECEIPT_BYTES:
+                    raise ValueError("receipt exceeds size limit")
+                _emit(workspace.complete(json.loads(raw)))
+            return 0
+        except (OSError, ValueError, TypeError, KeyError, LocalEmbeddingUnavailable, sqlite3.Error) as exc:
+            _emit({"error": str(exc)})
+            return 2
     if args.command == "memory" and args.memory_command == "prepare":
         if Path(args.config).is_file():
             status = SemanticRuntime(
