@@ -18,11 +18,12 @@ Activate for engineering requests that must be staged, audited, or resumed. Do n
 
 1. Classify the request as L0, L1, L2, or L3.
 2. Keep read-only L0 in Daily; route L1/L2 changes through Delivery, and L3 uncertainty through Discovery before any Delivery. Use Postmortem for incident learning.
-3. Read the current stage and all required artifacts.
+3. Read the current stage and all required artifacts. For the coordinating/implementation agent, retrieve relevant workspace experience using `specjam learning recall` with the stable run ID. Do not seed independent reviewers.
 4. Evaluate the route. For Discovery and Delivery, invoke the CLI with --feature-dir and --repository-root so actual content and assurance gates are evaluated and audited. If blocked, name the cause and stop.
 5. Dispatch declared reviewers with `read` and `search` only.
 6. Preserve every result, including failures and blocked dispatches.
 7. Re-evaluate the gate against the synthesized artifact and preserve the audited transition. Do not advance from a failed review.
+8. At a reviewed outcome, follow the continuous-learning contract in WORKSPACE.md: propose evidence-backed lessons for human review, then record the reviewed receipt and actual memory-use feedback. Never self-approve a reflection.
 
 ## Semantics
 
