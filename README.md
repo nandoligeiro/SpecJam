@@ -16,9 +16,11 @@ Its core capabilities are:
 - **Governed execution**: built-in Codex and Claude Code profiles with explicit capability restrictions, durable session coordination, and a Devin v3 adapter whose remote dispatch is blocked pending verified enforcement.
 - **Diagnosis and replay**: evidenced failure attribution, immutable trajectories, exact-request replay, and comparative harness benchmarks.
 
-## 0.7.0 — Trusted Engineering Meta-Harness
+## 0.8.0 — Continuous Engineering Learning
 
-This release introduces deterministic execution authorization, tamper-evident local audit records, durable session coordination, governed artifact proposals, optional telemetry, execution budgets and enterprise readiness diagnostics. It retains a single engineering operating model and the existing lean artifact set.
+This release connects the existing governed memory to ordinary workspace engineering sessions: recall before work, operator-reviewed evidence and reflection at closure, and feedback for actually consumed memories. It includes receipt retry and workspace-scoped cross-flow recall. The trusted engineering controls introduced in 0.7.0 remain in place.
+
+The learning receipt is operator-declared, not authenticated human approval. No conversation scraping or automatic ingestion occurs, and live Devin and embedding-model acceptance remain pending.
 
 **Readiness:** intended for controlled evaluation and pilots. Codex writable BUILD requires signed specification approval; Claude is advisory-only with tools disabled; Devin Cloud dispatch remains blocked. Live provider isolation, authenticated evidence, complete mutation coordination, and independent enterprise acceptance are not established. Run `specjam assurance` to inspect known blockers; `NO_GO` is expected for unrestricted production use. See [enterprise SDD](docs/enterprise-sdd.md) and the [threat model](docs/threat-model.md).
 
@@ -39,7 +41,7 @@ documentation and environments that deliberately do not use semantic memory.
 To pin the current release explicitly:
 
 ```bash
-uvx --from 'specjam==0.7.0' specjam --help
+uvx --from 'specjam==0.8.0' specjam --help
 ```
 
 For a source checkout, `uv run` keeps the package isolated and reproducible:
@@ -320,7 +322,7 @@ uv build --no-sources
 The release workflow builds both wheel and source distribution on a `v*` tag and publishes them through PyPI Trusted Publishing. Configure the `pypi` GitHub environment and the matching PyPI trusted publisher before pushing a release tag.
 
 ```bash
-uv version 0.6.0
+uv version 0.8.0
 uv build --no-sources
 uv publish
 ```
@@ -329,11 +331,7 @@ The project intentionally keeps the engine dependency-free. Packaging helpers ma
 
 ## Status
 
-Version 0.6.0 adds problem-centric Discovery, governed SDD, fingerprinted
-handoff, evidence and specification drift checks, and upstream decision
-benchmarks on top of the existing semantic memory and execution runtime.
-Installed distribution acceptance is exercised in CI; live comparative
-agent efficacy is not yet established. Organization-specific
+Version 0.8.0 adds reviewed continuous workspace learning on top of problem-centric Discovery, governed SDD, Postmortem and trusted execution controls. Installed distribution acceptance is exercised in CI; live provider and comparative efficacy are not yet established. Organization-specific
 credentials, domain packs, evaluators, and tracker adapters stay outside the core.
 
 ## License
