@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added provider-neutral workspace learning: scoped recall, evidence fingerprints, reviewed learning receipts, idempotent promotion and consumed-memory feedback, and retry of recorded receipts.
+- Wired the installed flow and Daily skill to the learning cycle; configured runtimes now construct LearningLoop and retrieve scoped lessons across graphs.
+- Learning is operator-declared, not authenticated approval or automatic chat ingestion. Existing unscoped records are preserved; re-review them before adopting into workspace-scoped recall.
+
 ## 0.7.0 — 2026-12-12
 
 ### Trusted engineering controls
