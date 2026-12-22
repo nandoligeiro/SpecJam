@@ -37,6 +37,7 @@ print(f"specjam {__version__}: distribution smoke test passed")
 
 # Exercise only the installed CLI from a clean consumer workspace.
 import tempfile
+import hashlib
 from pathlib import Path
 
 with tempfile.TemporaryDirectory(prefix="specjam-consumer-") as directory:
@@ -61,6 +62,44 @@ with tempfile.TemporaryDirectory(prefix="specjam-consumer-") as directory:
 
     cli("install")
     cli("verify")
+    assert "learning" in cli("--help")
+    assert (root / ".specjam/references/workspace-learning.md").is_file()
+    assert "continuous" in (root / ".specjam/WORKSPACE.md").read_text().lower()
+    evidence_file = root / "learning-evidence.md"
+    write(evidence_file, "Reviewed evidence")
+    evidence = json.loads(cli("learning", "evidence", "learning-evidence.md"))
+    assert evidence == [{"path": "learning-evidence.md", "sha256": hashlib.sha256(evidence_file.read_bytes()).hexdigest()}]
+    cli("learning", "evidence", "../outside.md", expected=2)
+    # Exercise the installed bridge with a local deterministic stand-in for embeddings.
+    learning_check = """
+import json
+from pathlib import Path
+from specjam.semantic import SemanticRuntime
+from specjam.workspace_learning import WorkspaceLearning, evidence_ref
+class Embedder:
+    dimensions = 3
+    model = 'fake'
+    def embed(self, text):
+        return (1.0, 0.0, 0.0)
+path = Path('.specjam/config.json')
+config = json.loads(path.read_text())
+config['memory'].update(backend='exact', min_score=0.0, path='memory/smoke.db', embedding={'provider':'fake','model':'fake'})
+path.write_text(json.dumps(config))
+learning = WorkspaceLearning(SemanticRuntime(path, embedder=Embedder()))
+receipt = {'run_id':'old', 'increment_id':'done', 'graph':'postmortem', 'stage':'follow-up',
+           'objective':'Retry contract', 'verdict':'accepted', 'evaluator':'smoke operator',
+           'summary':'Reviewed evidence', 'reviewed_at':'2026-12-21T00:00:00Z',
+           'evidence':[evidence_ref(Path.cwd(), 'learning-evidence.md')],
+           'candidates':[{'kind':'procedure','content':'Verify retry contracts','confidence':0.95,'layer':'semantic'}]}
+result = learning.complete(receipt)
+assert len(result['promoted']) == 1
+assert result == learning.retry(result['receipt_id'])
+assert learning.recall('Retry contract', 'new')['matches'][0]['id'] == result['promoted'][0]
+"""
+    config_path = root / ".specjam/config.json"
+    original_config = config_path.read_bytes()
+    subprocess.run([sys.executable, "-c", learning_check], cwd=root, env=env, check=True)
+    config_path.write_bytes(original_config)
     assurance = json.loads(cli("assurance", expected=3))
     assert assurance["production_decision"] == "NO_GO"
     assert assurance["production_authorized"] is False
